@@ -1,0 +1,3217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>College Admission Portal — Faculty Access</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, get, remove, onValue, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  window._fbModules = { initializeApp, getDatabase, ref, set, get, remove, onValue, child };
+</script>
+<style>
+  :root {
+    --navy: #0f1f3d;
+    --navy2: #1a2f55;
+    --gold: #c9a84c;
+    --gold2: #e8c96a;
+    --cream: #faf8f3;
+    --cream2: #f0ece0;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --border: #ddd6c4;
+    --white: #ffffff;
+    --danger: #c0392b;
+    --success: #1a7a4a;
+    --info: #1a4f8a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── LOGIN SCREEN ── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    position: relative;
+    overflow: hidden;
+  }
+  #login-screen::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.08);
+    pointer-events: none;
+  }
+  #login-screen::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -80px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.05);
+    pointer-events: none;
+  }
+  .login-box {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 48px 44px;
+    width: 420px;
+    max-width: 94vw;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.5s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .login-logo {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .login-logo .emblem {
+    width: 62px; height: 62px;
+    background: var(--navy);
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .login-logo .emblem svg { width: 32px; height: 32px; }
+  .login-logo h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--navy);
+    letter-spacing: -0.3px;
+  }
+  .login-logo p {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .login-box label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    margin-top: 18px;
+  }
+  .login-box input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .login-box input:focus { border-color: var(--navy); background: var(--white); }
+  .login-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 13px;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .login-btn:hover { background: var(--navy2); }
+  .login-btn:active { transform: scale(0.98); }
+  .login-hint {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: #f0f4ff;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--info);
+    border-left: 3px solid var(--info);
+  }
+  .login-hint strong { display: block; margin-bottom: 2px; }
+  .login-error {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #fff0f0;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--danger);
+    display: none;
+  }
+
+  /* ── MAIN APP ── */
+  #app { display: none; min-height: 100vh; }
+
+  /* Top Nav */
+  .topnav {
+    background: var(--navy);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 62px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nav-brand .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .nav-brand h2 {
+    font-family: 'DM Serif Display', serif;
+    color: var(--white);
+    font-size: 18px;
+    letter-spacing: -0.2px;
+  }
+  .nav-brand span {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .nav-tabs button {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.55);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-tabs button.active, .nav-tabs button:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--white);
+  }
+  .nav-tabs button.active {
+    border-bottom: 2px solid var(--gold);
+    border-radius: 0;
+    color: var(--gold2);
+  }
+  .logout-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.65);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { background: rgba(255,0,0,0.15); color: #ff8a8a; border-color: rgba(255,0,0,0.2); }
+
+  /* Pages */
+  .page { display: none; padding: 28px; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Page headers */
+  .page-header {
+    margin-bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .page-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--navy);
+    letter-spacing: -0.4px;
+  }
+  .page-header p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .stat-card .s-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  .stat-card .s-val { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--navy); margin-top: 4px; }
+  .stat-card .s-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat-card.gold { border-left: 3px solid var(--gold); }
+
+  /* ── ADMISSION FORM ── */
+  .form-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+  }
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--cream2);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .form-group label span.req { color: var(--danger); margin-left: 2px; }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    padding: 10px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--navy);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(15,31,61,0.06);
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .marks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .submit-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn {
+    padding: 11px 28px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--navy); color: var(--white); }
+  .btn-primary:hover { background: var(--navy2); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15,31,61,0.25); }
+  .btn-secondary { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { background: var(--cream2); }
+  .btn-danger { background: #fff0f0; color: var(--danger); border: 1.5px solid #fcc; }
+  .btn-danger:hover { background: var(--danger); color: white; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  /* ── RECORDS TABLE ── */
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toolbar input {
+    padding: 9px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    width: 240px;
+    background: var(--white);
+    transition: border-color 0.2s;
+  }
+  .toolbar input:focus { border-color: var(--navy); }
+  .toolbar select {
+    padding: 9px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--white);
+    outline: none;
+    cursor: pointer;
+  }
+  .table-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--navy); }
+  thead th {
+    padding: 13px 16px;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--cream2); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--cream); }
+  tbody td { padding: 12px 16px; font-size: 13px; color: var(--text); vertical-align: middle; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .badge-bca { background: #e8f0fe; color: #1a4fa0; }
+  .badge-bba { background: #e8f8f0; color: #1a6a40; }
+  .badge-bcom { background: #fff4e0; color: #8a5a00; }
+  .badge-sc { background: #fdecea; color: #9a2020; }
+  .badge-st { background: #fdf4e8; color: #8a5200; }
+  .badge-obc { background: #eef4fd; color: #1a4080; }
+  .badge-gen { background: #f2f2f2; color: #444; }
+
+  /* Detail modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 32px 36px;
+    width: 820px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: fadeUp 0.3s ease;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 20px;
+    background: var(--cream2);
+    border: none;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: #fcc; color: var(--danger); }
+  .modal h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--navy);
+    margin-bottom: 20px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .detail-item .d-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  .detail-item .d-val { font-size: 14px; color: var(--text); }
+  .detail-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--cream2); }
+  .detail-section .section-title { margin-bottom: 10px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--navy);
+    color: var(--white);
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 9999;
+    border-left: 3px solid var(--gold);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* DB Info */
+  .db-info-card {
+    background: var(--navy);
+    border-radius: 14px;
+    padding: 24px 28px;
+    color: var(--white);
+    margin-bottom: 20px;
+  }
+  .db-info-card h3 { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--gold2); margin-bottom: 12px; }
+  .db-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .db-key { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.45); min-width: 130px; padding-top: 2px; }
+  .db-val { font-size: 14px; color: rgba(255,255,255,0.9); font-family: 'DM Sans', monospace; }
+  .db-val code { background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px; font-size: 13px; }
+  .export-btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 22px;
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s;
+  }
+  .export-btn:hover { background: var(--gold2); }
+
+  .empty-state {
+    padding: 48px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty-state p { margin-top: 8px; font-size: 14px; }
+
+  /* ── DOCUMENT SCAN SECTION ── */
+  .doc-scan-section {
+    margin-top: 8px;
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    background: linear-gradient(135deg, #f8f6ff 0%, var(--cream) 100%);
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .doc-scan-section.visible { display: block; }
+  .doc-scan-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .doc-scan-header .scan-icon {
+    width: 38px; height: 38px;
+    background: var(--navy);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .doc-scan-header .scan-icon svg { width: 20px; height: 20px; }
+  .doc-scan-header h4 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    color: var(--navy);
+  }
+  .doc-scan-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .doc-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .doc-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .doc-card:hover { border-color: var(--navy); box-shadow: 0 4px 14px rgba(15,31,61,0.08); }
+  .doc-card.uploaded { border-color: var(--success); background: #f4fff9; }
+  .doc-card.uploaded .doc-status-chip { background: #d4f4e4; color: var(--success); }
+  .doc-card-top {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .doc-type-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .doc-card-info { flex: 1; min-width: 0; }
+  .doc-card-info .doc-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .doc-card-info .doc-status-chip {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    background: #fff3cd;
+    color: #8a5200;
+    text-transform: uppercase;
+  }
+  .doc-card .doc-preview {
+    width: 100%;
+    height: 130px;
+    border-radius: 8px;
+    object-fit: contain;
+    background: var(--cream2);
+    display: none;
+    border: 1px solid var(--border);
+  }
+  .doc-card .doc-preview-pdf {
+    width: 100%;
+    height: 130px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: none;
+    background: var(--cream2);
+    overflow: hidden;
+    position: relative;
+  }
+  .doc-card .doc-preview-pdf iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    pointer-events: none;
+  }
+  .doc-card .doc-preview-pdf .pdf-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #f0ece0;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .doc-card .doc-preview-pdf .pdf-label span { font-size: 28px; }
+  .doc-card.uploaded .doc-preview { display: block; }
+  .doc-card.uploaded .doc-preview-pdf { display: none; }
+  .doc-card.uploaded.pdf-type .doc-preview { display: none; }
+  .doc-card.uploaded.pdf-type .doc-preview-pdf { display: block; }
+  .doc-card .doc-preview-placeholder {
+    width: 100%;
+    height: 80px;
+    border-radius: 8px;
+    background: var(--cream2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    border: 1.5px dashed var(--border);
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .doc-card.uploaded .doc-preview-placeholder { display: none; }
+  .doc-card .doc-preview-placeholder:hover {
+    border-color: var(--navy);
+    background: #eef0fa;
+  }
+  .doc-preview-placeholder .ph-text {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+  }
+  .doc-preview-placeholder .ph-icon {
+    font-size: 22px;
+    pointer-events: none;
+  }
+  .doc-preview-placeholder input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .doc-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .doc-btn {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+    text-align: center;
+  }
+  .doc-btn-scan {
+    background: var(--navy);
+    color: white;
+  }
+  .doc-btn-scan:hover { background: var(--navy2); }
+  .doc-btn-remove {
+    background: #fff0f0;
+    color: var(--danger);
+    border: 1px solid #fcc;
+    display: none;
+  }
+  .doc-card.uploaded .doc-btn-remove { display: flex; align-items: center; justify-content: center; }
+  .doc-card.uploaded .doc-btn-scan { display: none; }
+
+  .scan-progress-bar {
+    height: 3px;
+    background: var(--cream2);
+    border-radius: 3px;
+    overflow: hidden;
+    display: none;
+    margin-top: 4px;
+  }
+  .scan-progress-bar.scanning { display: block; }
+  .scan-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--navy), var(--gold));
+    border-radius: 3px;
+    animation: scanProgress 1.8s ease-in-out forwards;
+  }
+  @keyframes scanProgress {
+    0% { width: 0%; }
+    60% { width: 75%; }
+    100% { width: 100%; }
+  }
+  .scan-summary {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .scan-summary .ss-label { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.8px; }
+  .scan-summary .ss-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ss-chip {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ss-chip.done { background: #d4f4e4; color: var(--success); }
+  .ss-chip.pending { background: #fff3cd; color: #8a5200; }
+
+  /* Scan modal */
+  .scan-modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    backdrop-filter: blur(4px);
+  }
+  .scan-modal-overlay.open { display: flex; }
+  .scan-modal {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 28px 32px;
+    width: 520px;
+    max-width: 96vw;
+    animation: fadeUp 0.3s ease;
+    position: relative;
+  }
+  .scan-modal h4 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .scan-modal .sm-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .scan-modal .sm-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    background: var(--cream2);
+    border: none;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scan-modal .sm-close:hover { background: #fcc; color: var(--danger); }
+  .cam-box {
+    width: 100%;
+    height: 220px;
+    background: #111;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .cam-box video { width: 100%; height: 100%; object-fit: cover; }
+  .cam-box canvas { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .cam-scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    animation: scanLine 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes scanLine {
+    0%, 100% { top: 10%; opacity: 0.6; }
+    50% { top: 85%; opacity: 1; }
+  }
+  .cam-box .no-cam-msg {
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    font-size: 14px;
+    padding: 20px;
+  }
+  .scan-modal .sm-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sm-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+  }
+  .sm-btn-primary { background: var(--navy); color: white; }
+  .sm-btn-primary:hover { background: var(--navy2); }
+  .sm-btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+  .sm-btn-outline:hover { background: var(--cream2); }
+  .sm-btn-success { background: var(--success); color: white; display: none; }
+  .sm-btn-success:hover { background: #155a36; }
+  .sm-or { text-align: center; font-size: 12px; color: var(--muted); margin: 4px 0; }
+  .sm-file-label {
+    display: block;
+    text-align: center;
+    padding: 10px;
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .sm-file-label:hover { border-color: var(--navy); background: var(--cream); }
+  .sm-file-label input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  @media (max-width: 600px) {
+    .page { padding: 16px; }
+    .form-card { padding: 18px 16px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .topnav { padding: 0 14px; }
+    .nav-brand span { display: none; }
+    .nav-tabs button { padding: 5px 8px; font-size: 12px; }
+  }
+
+  /* ── LOGIN TABS ── */
+  .login-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+  }
+  .login-tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    background: var(--cream);
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .login-tab-btn.active {
+    background: var(--navy);
+    color: var(--gold2);
+  }
+  .login-panel { display: none; }
+  .login-panel.active { display: block; }
+  .login-hint-link {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .login-hint-link a { color: var(--info); text-decoration: none; font-weight: 600; }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area {
+      position: fixed;
+      left: 0; top: 0;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+    }
+    .modal-overlay, .topnav, #login-screen, #app { display: none !important; }
+  }
+
+  /* Print preview area (hidden normally, shown when printing) */
+  #print-area {
+    display: none;
+  }
+
+  /* Print button in modal */
+  .btn-print {
+    background: #f0fff4;
+    color: var(--success);
+    border: 1.5px solid #a8d5b8;
+  }
+  .btn-print:hover { background: var(--success); color: white; }
+
+  /* ── FIREBASE SETUP WIZARD ── */
+  #firebase-setup {
+    position: fixed; inset: 0;
+    background: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999;
+  }
+  #firebase-setup .setup-box {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 44px 40px;
+    width: 540px; max-width: 94vw;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    animation: fadeUp 0.5s ease;
+  }
+  #firebase-setup h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px; color: var(--navy);
+    margin-bottom: 6px;
+  }
+  #firebase-setup p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  #firebase-setup .setup-steps {
+    background: var(--cream);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.9;
+    border-left: 3px solid var(--gold);
+  }
+  #firebase-setup .setup-steps ol { margin-left: 18px; }
+  #firebase-setup .setup-steps a { color: var(--info); font-weight: 600; }
+  #firebase-setup label {
+    display: block; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  #firebase-setup input {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--text); background: var(--cream);
+    outline: none; transition: border-color 0.2s; margin-bottom: 12px;
+  }
+  #firebase-setup input:focus { border-color: var(--navy); background: var(--white); }
+  #setup-err {
+    display: none; padding: 10px 14px;
+    background: #fff0f0; border-radius: 8px;
+    font-size: 13px; color: var(--danger);
+    border-left: 3px solid var(--danger);
+    margin-bottom: 12px;
+  }
+  #setup-demo-note {
+    font-size: 11px; color: var(--muted); margin-top: 10px; text-align: center;
+  }
+  #setup-demo-note a { color: var(--info); cursor: pointer; font-weight: 600; }
+
+  /* ── PUBLIC VIEW SCREEN ── */
+  #public-view {
+    display: none; min-height: 100vh; background: var(--cream);
+  }
+  .public-topbar {
+    background: var(--navy); padding: 0 28px;
+    display: flex; align-items: center;
+    justify-content: space-between; height: 62px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .public-view-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 14px;
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    color: var(--gold2); letter-spacing: 0.5px;
+  }
+  .public-view-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+  .public-content { padding: 28px; max-width: 1100px; margin: 0 auto; }
+  .public-content .page-header { margin-bottom: 20px; }
+
+  /* Sync indicator */
+  .sync-dot {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: rgba(255,255,255,0.5);
+  }
+  .sync-dot .sd { width: 7px; height: 7px; border-radius: 50%; background: #4caf50; }
+  .sync-dot .sd.syncing { background: var(--gold); animation: pulse 1s infinite; }
+  .sync-dot .sd.error { background: var(--danger); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* ── PRINT TEMPLATE ── */
+  .print-slip {
+    font-family: 'DM Sans', sans-serif;
+    background: white;
+    color: #1a1a1a;
+    padding: 0;
+    margin: 0;
+  }
+  .print-slip .ps-header {
+    background: #0f1f3d;
+    color: white;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .print-slip .ps-header-logo {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .print-slip .ps-header-title { flex: 1; }
+  .print-slip .ps-header-title h1 { font-size: 20px; font-weight: 700; color: #c9a84c; margin: 0; }
+  .print-slip .ps-header-title p { font-size: 11px; color: rgba(255,255,255,0.6); margin: 2px 0 0; letter-spacing: 1px; text-transform: uppercase; }
+  .print-slip .ps-header-adm { text-align: right; }
+  .print-slip .ps-header-adm .adm-num { font-size: 16px; font-weight: 700; color: #c9a84c; font-family: monospace; }
+  .print-slip .ps-header-adm .adm-date { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  .print-slip .ps-body { padding: 18px 28px; }
+  .print-slip .ps-photos-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+  .print-slip .ps-photo-box {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .print-slip .ps-photo-box img {
+    width: 80px; height: 96px; object-fit: cover;
+    border: 2px solid #ddd6c4; border-radius: 6px;
+  }
+  .print-slip .ps-photo-box .ps-photo-label {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #6b6b6b; font-weight: 700;
+  }
+  .print-slip .ps-photo-placeholder {
+    width: 80px; height: 96px;
+    border: 2px dashed #ddd6c4; border-radius: 6px;
+    background: #faf8f3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .print-slip .ps-info-block { flex: 1; }
+
+  .print-slip .ps-section-title {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: #c9a84c; font-weight: 700;
+    border-bottom: 1px solid #f0ece0;
+    padding-bottom: 5px; margin-bottom: 10px; margin-top: 14px;
+  }
+  .print-slip .ps-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px;
+  }
+  .print-slip .ps-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .print-slip .ps-item .ps-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b6b6b; font-weight: 700; }
+  .print-slip .ps-item .ps-val { font-size: 12px; color: #1a1a1a; margin-top: 1px; }
+  .print-slip .ps-item.full { grid-column: 1/-1; }
+
+  .print-slip .ps-aadhar-row {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .print-slip .ps-aadhar-box {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .print-slip .ps-aadhar-box .ps-aadhar-label {
+    font-size: 9px; font-weight: 700; color: #0f1f3d;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .print-slip .ps-aadhar-box img {
+    width: 180px; border-radius: 7px;
+    border: 1.5px solid #ddd6c4;
+  }
+  .print-slip .ps-aadhar-box .ps-aadhar-num {
+    font-size: 10px; color: #6b6b6b; font-family: monospace;
+  }
+  .print-slip .ps-aadhar-placeholder {
+    width: 180px; height: 108px; border-radius: 7px;
+    border: 1.5px dashed #ddd6c4; background: #faf8f3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #aaa;
+  }
+
+  .print-slip .ps-footer {
+    border-top: 1px solid #f0ece0;
+    margin: 18px 28px 0;
+    padding: 12px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .print-slip .ps-footer .ps-sig-box {
+    text-align: center;
+  }
+  .print-slip .ps-footer .ps-sig-line {
+    width: 140px; height: 1px; background: #0f1f3d; margin: 28px auto 4px;
+  }
+  .print-slip .ps-footer .ps-sig-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #6b6b6b; font-weight: 700; }
+  .print-slip .ps-footer-stamp {
+    font-size: 9px; color: #aaa; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- FIREBASE SETUP WIZARD -->
+<div id="firebase-setup" style="display:none;">
+  <div class="setup-box">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+      <div style="width:48px;height:48px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none"><path d="M16 4L28 10V22L16 28L4 22V10L16 4Z" stroke="#c9a84c" stroke-width="1.5" fill="none"/><circle cx="16" cy="15" r="4" fill="#c9a84c" opacity="0.8"/></svg>
+      </div>
+      <div>
+        <h2 style="margin-bottom:2px;">Connect Shared Database</h2>
+        <p style="margin:0;font-size:12px;">One-time setup — takes about 2 minutes</p>
+      </div>
+    </div>
+
+    <p style="font-size:13px;color:var(--text);margin-bottom:14px;">To share student records across all faculty devices, this portal uses <b>Firebase Realtime Database</b> (free). Please follow these steps:</p>
+
+    <div class="setup-steps">
+      <ol>
+        <li>Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → <b>Add project</b></li>
+        <li>Name it (e.g. <b>college-admission</b>) → disable Analytics → <b>Create project</b></li>
+        <li>Click <b>Realtime Database</b> (left sidebar) → <b>Create Database</b></li>
+        <li>Choose location → Start in <b>Test mode</b> → Enable</li>
+        <li>Copy the database URL (looks like: <code>https://your-project-default-rtdb.firebaseio.com</code>)</li>
+        <li>Paste it below ↓</li>
+      </ol>
+    </div>
+
+    <label>Firebase Realtime Database URL</label>
+    <input type="url" id="setup-db-url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off"/>
+
+    <div id="setup-err"></div>
+    <button class="login-btn" onclick="connectFirebase()">🔗 Connect Database</button>
+    <div id="setup-demo-note" style="margin-top:14px;">
+      <a onclick="useDemoMode()">→ Use offline demo mode instead</a> (data won't be shared across devices)
+    </div>
+  </div>
+</div>
+
+<!-- PUBLIC VIEW SCREEN (no login required) -->
+<div id="public-view">
+  <nav class="public-topbar">
+    <div class="nav-brand">
+      <div class="dot"></div>
+      <div>
+        <h2>Admission Portal</h2>
+        <span>Public Records View</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="public-view-badge"><div class="dot"></div> View Only</div>
+      <div class="sync-dot" id="public-sync-dot"><div class="sd" id="public-sd"></div><span id="public-sync-label">Live</span></div>
+      <button class="login-btn" style="margin:0;padding:7px 18px;font-size:12px;width:auto;" onclick="showFacultyLogin()">🔐 Faculty Login</button>
+    </div>
+  </nav>
+  <div class="public-content">
+    <div class="page-header">
+      <div>
+        <h2>Student Admission Records</h2>
+        <p id="public-record-count">Loading records...</p>
+      </div>
+    </div>
+    <!-- Stats -->
+    <div class="stats-row" id="public-stats-row" style="margin-bottom:20px;"></div>
+    <!-- Search/Filter -->
+    <div class="toolbar" style="margin-bottom:16px;">
+      <input type="text" id="pub-search" placeholder="Search by name, course, UUCMS ID..." oninput="renderPublicRecords()" style="background:var(--white);"/>
+      <select id="pub-filter-course" onchange="renderPublicRecords()" style="background:var(--white);">
+        <option value="">All Courses</option>
+        <option value="BCA">BCA</option>
+        <option value="BBA">BBA</option>
+        <option value="B.Com">B.Com</option>
+      </select>
+      <select id="pub-filter-status" onchange="renderPublicRecords()" style="background:var(--white);">
+        <option value="">All Status</option>
+        <option>Confirmed</option>
+        <option>Pending</option>
+        <option>Provisional</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>UUCMS ID</th>
+            <th>Student Name</th>
+            <th>Father</th>
+            <th>Course</th>
+            <th>Caste</th>
+            <th>%</th>
+            <th>Status</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="public-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="emblem">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 4L28 10V22L16 28L4 22V10L16 4Z" stroke="#c9a84c" stroke-width="1.5" fill="none"/>
+          <path d="M16 10 C13 10 11 12 11 15 C11 18 13 20 16 20 C19 20 21 18 21 15 C21 12 19 10 16 10Z" fill="#c9a84c" opacity="0.7"/>
+          <path d="M10 22 L10 20 C10 17 12.5 15.5 16 15.5 C19.5 15.5 22 17 22 20 L22 22" stroke="#c9a84c" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <h1>Admission Portal</h1>
+      <p>Faculty Access Only</p>
+    </div>
+
+    <!-- PUBLIC VIEW LINK -->
+    <div style="margin-bottom:16px;padding:10px 14px;background:#f0f4ff;border-radius:8px;font-size:12px;color:var(--info);border-left:3px solid var(--info);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span>👁 Want to view records without logging in?</span>
+      <a href="#" onclick="showPublicView()" style="font-weight:700;color:var(--info);text-decoration:none;">Public View →</a>
+    </div>
+
+    <!-- TABS -->
+    <div class="login-tabs">
+      <button class="login-tab-btn active" onclick="switchLoginTab('signin')">Sign In</button>
+      <button class="login-tab-btn" onclick="switchLoginTab('signup')">Sign Up (Faculty)</button>
+    </div>
+
+    <!-- SIGN IN PANEL -->
+    <div class="login-panel active" id="panel-signin">
+      <label>Faculty ID</label>
+      <input type="text" id="login-id" placeholder="Enter faculty ID" autocomplete="off"/>
+      <label>Password</label>
+      <input type="password" id="login-pw" placeholder="Enter password" onkeydown="if(event.key==='Enter') doLogin()"/>
+      <div class="login-error" id="login-err">Incorrect credentials. Please try again.</div>
+      <button class="login-btn" onclick="doLogin()">Sign In to Portal</button>
+      <div class="login-hint">
+        <strong>🔐 Faculty Portal Access</strong>
+        <div style="margin-top:6px;font-size:12px;color:#3a6fa0;">
+          Use your faculty ID and password to sign in. New faculty members can register using the <b>Sign Up</b> tab with an admin key.
+        </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(26,79,138,0.2);font-size:11px;color:#3a6fa0;">
+          💡 <b>Access anywhere:</b> Host this HTML file on Netlify or GitHub Pages to get a permanent shareable link — no location access required.
+        </div>
+      </div>
+    </div>
+
+    <!-- SIGN UP PANEL -->
+    <div class="login-panel" id="panel-signup">
+      <label>Full Name</label>
+      <input type="text" id="su-name" placeholder="e.g. Dr. A. Mehta" autocomplete="off"/>
+      <label>Choose Faculty ID</label>
+      <input type="text" id="su-id" placeholder="e.g. faculty05" autocomplete="off"/>
+      <label>Choose Password</label>
+      <input type="password" id="su-pw" placeholder="Min 6 characters"/>
+      <label>Confirm Password</label>
+      <input type="password" id="su-pw2" placeholder="Repeat password" onkeydown="if(event.key==='Enter') doSignUp()"/>
+      <label>Admin Key <span style="color:var(--danger)">*</span></label>
+      <input type="password" id="su-admin-key" placeholder="Required to register new faculty" onkeydown="if(event.key==='Enter') doSignUp()"/>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Ask the portal admin for the registration key.</div>
+      <div class="login-error" id="signup-err">Error message here.</div>
+      <div id="signup-ok" style="display:none;margin-top:12px;padding:10px 14px;background:#e8f8f0;border-radius:8px;font-size:13px;color:var(--success);border-left:3px solid var(--success);"></div>
+      <button class="login-btn" onclick="doSignUp()" style="margin-top:16px;">Create Faculty Account</button>
+      <div class="login-hint-link" style="margin-top:12px;">Already have an account? <a href="#" onclick="switchLoginTab('signin')">Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <nav class="topnav">
+    <div class="nav-brand">
+      <div class="dot"></div>
+      <div>
+        <h2>Admission Portal</h2>
+        <span>Faculty Dashboard</span>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="active" onclick="showPage('dashboard', this)">Dashboard</button>
+      <button onclick="showPage('add', this)">New Admission</button>
+      <button onclick="showPage('records', this)">Records</button>
+      <button onclick="showPage('dbinfo', this)">Database Info</button>
+    </div>
+    <div class="nav-right">
+      <div class="sync-dot" id="nav-sync-dot" title="Database sync status"><div class="sd" id="nav-sd"></div><span id="nav-sync-label">Live</span></div>
+      <span style="font-size:12px;color:rgba(255,255,255,0.45);" id="nav-user"></span>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div>
+        <h2>Dashboard</h2>
+        <p>Overview of all student admissions</p>
+      </div>
+    </div>
+    <div class="stats-row" id="stats-row"></div>
+    <div class="page-header" style="margin-top:8px;">
+      <div><h2 style="font-size:20px;">Recent Admissions</h2></div>
+      <button class="btn btn-primary btn-sm" onclick="showPage('add', document.querySelectorAll('.nav-tabs button')[1])">+ New Admission</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>UUCMS ID</th>
+            <th>Student Name</th>
+            <th>Course</th>
+            <th>Caste</th>
+            <th>Percentage</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="recent-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ADD ADMISSION -->
+  <div class="page" id="page-add">
+    <div class="page-header">
+      <div>
+        <h2 id="form-heading">New Admission</h2>
+        <p id="form-subheading">Fill all required fields to register a student</p>
+      </div>
+    </div>
+    <form onsubmit="return false;">
+
+      <!-- Personal Info -->
+      <div class="form-card">
+        <div class="section-title">Personal Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student Name <span class="req">*</span></label>
+            <input type="text" id="f-name" placeholder="Full name as per records"/>
+          </div>
+          <div class="form-group">
+            <label>Student Aadhaar <span class="req">*</span></label>
+            <input type="text" id="f-student-aadhar" placeholder="12-digit Aadhaar number" maxlength="14" oninput="formatAadhar(this);showDocSection(this.value)"/>
+          </div>
+          <div class="form-group">
+            <label>Father's Name <span class="req">*</span></label>
+            <input type="text" id="f-father" placeholder="Father's full name"/>
+          </div>
+          <div class="form-group">
+             <label>Father's Aadhaar Number <span class="req">*</span></label>
+            <input type="text" id="f-father-aadhar" placeholder="12-digit Aadhaar number" maxlength="14" oninput="formatAadhar(this)"/>
+          </div>
+          <div class="form-group">
+            <label>Mother's Name <span class="req">*</span></label>
+            <input type="text" id="f-mother" placeholder="Mother's full name"/>
+          </div>
+          <div class="form-group">
+            <label>Mother's Aadhaar Number <span class="req">*</span></label>
+            <input type="text" id="f-mother-aadhar" placeholder="12-digit Aadhaar number" maxlength="14" oninput="formatAadhar(this)"/>
+          </div>
+          <div class="form-group">
+            <label>Date of Birth</label>
+            <input type="date" id="f-dob"/>
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="f-gender">
+              <option value="">— Select —</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Caste Category <span class="req">*</span></label>
+            <select id="f-caste">
+              <option value="">— Select —</option>
+              <option value="General">General</option>
+              <option value="OBC">OBC</option>
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+              <option value="EWS">EWS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="tel" id="f-mobile" placeholder="10-digit mobile"/>
+          </div>
+          <div class="form-group">
+            <label>Parent's Mobile Number</label>
+            <input type="tel" id="f-parent-mobile" placeholder="10-digit mobile"/>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="f-email" placeholder="student@email.com"/>
+          </div>
+          <div class="form-group">
+            <label>UUCMS ID <span class="req">*</span></label>
+            <input type="text" id="f-uucms" placeholder="Enter UUCMS ID (required)"/>
+          </div>
+          <div class="form-group full">
+            <label>Address <span class="req">*</span></label>
+            <textarea id="f-address" placeholder="Full postal address including city, state, pincode"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENT SCANNING SECTION -->
+      <div class="doc-scan-section" id="doc-scan-section">
+        <div class="doc-scan-header">
+          <div class="scan-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="1.8">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <path d="M14 17h7M17 14v7"/>
+            </svg>
+          </div>
+          <div>
+            <h4>Document Verification &amp; Scanning</h4>
+            <p id="scan-section-sub">Upload or scan all required documents for admission</p>
+          </div>
+        </div>
+        <div class="doc-cards-grid" id="doc-cards-grid"></div>
+        <div class="scan-summary" id="scan-summary">
+          <span class="ss-label">Document Status</span>
+          <div class="ss-chips" id="scan-summary-chips"></div>
+        </div>
+      </div>
+
+      <!-- Academic Info -->
+      <div class="form-card">
+        <div class="section-title">Previous Year Academic Details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Previous School/College <span class="req">*</span></label>
+            <input type="text" id="f-school" placeholder="Name of institution"/>
+          </div>
+          <div class="form-group">
+            <label>Board / University</label>
+            <input type="text" id="f-board" placeholder="e.g., CBSE, State Board"/>
+          </div>
+          <div class="form-group">
+            <label>Year of Passing</label>
+            <input type="number" id="f-year" placeholder="e.g., 2024" min="2000" max="2030"/>
+          </div>
+          <div class="form-group">
+            <label>Total Marks Obtained <span class="req">*</span></label>
+            <input type="number" id="f-marks" placeholder="e.g., 450" oninput="calcPercent()"/>
+          </div>
+          <div class="form-group">
+            <label>Total Maximum Marks <span class="req">*</span></label>
+            <input type="number" id="f-maxmarks" placeholder="e.g., 500" oninput="calcPercent()"/>
+          </div>
+          <div class="form-group">
+            <label>Percentage (%)</label>
+            <input type="text" id="f-percent" placeholder="Auto-calculated" readonly style="background:#f5f5f5;"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo Upload -->
+      <div class="form-card">
+        <div class="section-title">Passport Photos</div>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;">
+
+          <!-- Student Photo -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-align:center;">Student Photo <span style="color:var(--danger);">*</span></div>
+            <div id="photo-upload-box" style="width:120px;height:150px;border:2px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--cream);position:relative;overflow:hidden;transition:border-color 0.2s;">
+              <img id="photo-preview" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:8px;" alt="Student Photo"/>
+              <span id="photo-placeholder" style="font-size:28px;">🧑</span>
+              <span style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;padding:0 6px;" id="photo-label-text">Click to upload</span>
+              <input type="file" id="f-photo-input" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" onchange="handlePhotoUpload(event,'student')"/>
+            </div>
+            <button type="button" id="photo-remove-btn" onclick="removePhoto('student')" style="display:none;position:relative;z-index:2;padding:4px 12px;background:#fff0f0;color:var(--danger);border:1px solid #fcc;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;">✕ Remove</button>
+          </div>
+
+          <!-- Father Photo -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-align:center;">Father's Photo</div>
+            <div id="father-photo-upload-box" style="width:120px;height:150px;border:2px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--cream);position:relative;overflow:hidden;transition:border-color 0.2s;">
+              <img id="father-photo-preview" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:8px;" alt="Father Photo"/>
+              <span id="father-photo-placeholder" style="font-size:28px;">👨</span>
+              <span style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;padding:0 6px;" id="father-photo-label-text">Click to upload</span>
+              <input type="file" id="f-father-photo-input" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" onchange="handlePhotoUpload(event,'father')"/>
+            </div>
+            <button type="button" id="father-photo-remove-btn" onclick="removePhoto('father')" style="display:none;position:relative;z-index:2;padding:4px 12px;background:#fff0f0;color:var(--danger);border:1px solid #fcc;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;">✕ Remove</button>
+          </div>
+
+          <!-- Mother Photo -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-align:center;">Mother's Photo</div>
+            <div id="mother-photo-upload-box" style="width:120px;height:150px;border:2px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--cream);position:relative;overflow:hidden;transition:border-color 0.2s;">
+              <img id="mother-photo-preview" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:8px;" alt="Mother Photo"/>
+              <span id="mother-photo-placeholder" style="font-size:28px;">👩</span>
+              <span style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;padding:0 6px;" id="mother-photo-label-text">Click to upload</span>
+              <input type="file" id="f-mother-photo-input" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" onchange="handlePhotoUpload(event,'mother')"/>
+            </div>
+            <button type="button" id="mother-photo-remove-btn" onclick="removePhoto('mother')" style="display:none;position:relative;z-index:2;padding:4px 12px;background:#fff0f0;color:var(--danger);border:1px solid #fcc;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;">✕ Remove</button>
+          </div>
+
+        </div>
+      </div>
+
+
+      <div class="form-card">
+        <div class="section-title">Course Admission</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Course Applied For <span class="req">*</span></label>
+            <select id="f-course">
+              <option value="">— Select Course —</option>
+              <option value="BCA">BCA — Bachelor of Computer Applications</option>
+              <option value="BBA">BBA — Bachelor of Business Administration</option>
+              <option value="B.Com">B.Com — Bachelor of Commerce</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Academic Year</label>
+            <select id="f-acyear">
+              <option>2024–2025</option>
+              <option>2025–2026</option>
+              <option>2026–2027</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Admission Status</label>
+            <select id="f-status">
+              <option value="Confirmed">Confirmed</option>
+              <option value="Pending">Pending</option>
+              <option value="Provisional">Provisional</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Remarks</label>
+            <textarea id="f-remarks" placeholder="Any additional notes or remarks..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+        <button class="btn btn-primary" onclick="saveAdmission()" id="save-btn">Save Admission Record</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RECORDS -->
+  <div class="page" id="page-records">
+    <div class="page-header">
+      <div>
+        <h2>All Admission Records</h2>
+        <p>View, search and manage student admissions</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="exportPDF()">⬇ Export PDF</button>
+        <button class="export-btn" style="padding:6px 14px;font-size:13px;" onclick="exportExcel()">📊 Export Excel (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="rec-search" placeholder="🔍 Search name, UUCMS ID, father..." oninput="renderRecords()" style="width:260px;"/>
+      <select id="filter-course" onchange="renderRecords()">
+        <option value="">All Courses</option>
+        <option value="BCA">BCA</option>
+        <option value="BBA">BBA</option>
+        <option value="B.Com">B.Com</option>
+      </select>
+      <select id="filter-caste" onchange="renderRecords()">
+        <option value="">All Castes</option>
+        <option>General</option>
+        <option>OBC</option>
+        <option>SC</option>
+        <option>ST</option>
+        <option>EWS</option>
+      </select>
+      <select id="filter-status" onchange="renderRecords()">
+        <option value="">All Status</option>
+        <option>Confirmed</option>
+        <option>Pending</option>
+        <option>Provisional</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>UUCMS ID</th>
+            <th>Student Name</th>
+            <th>Father</th>
+            <th>Course</th>
+            <th>Caste</th>
+            <th>%</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="records-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DB INFO -->
+  <div class="page" id="page-dbinfo">
+    <div class="page-header">
+      <div>
+        <h2>Database Information</h2>
+        <p>Where and how your data is stored</p>
+      </div>
+    </div>
+    <div class="db-info-card">
+      <h3>Where is the data stored?</h3>
+      <div class="db-row">
+        <div class="db-key">Storage Type</div>
+        <div class="db-val"><code id="dbinfo-type">Firebase Realtime Database</code> — Cloud-based shared storage</div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Database URL</div>
+        <div class="db-val"><code id="dbinfo-url">Loading...</code></div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Sharing</div>
+        <div class="db-val">✅ All faculty see the same live records — any device, any location</div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Public View</div>
+        <div class="db-val">Anyone with this portal link can view records (read-only) without logging in</div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Format</div>
+        <div class="db-val">JSON — Each student record is a structured JSON object</div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Capacity</div>
+        <div class="db-val">1 GB free storage on Firebase — supports thousands of records</div>
+      </div>
+      <div class="db-row">
+        <div class="db-key">Security</div>
+        <div class="db-val">Protected by faculty login — only logged-in faculty can add, edit, or delete records</div>
+      </div>
+      <button class="export-btn" onclick="exportPDF()">⬇ Export All Records as PDF</button>
+      <button class="export-btn" style="background:var(--success);color:white;margin-left:10px;" onclick="exportExcel()">📊 Export All Records as Excel</button>
+      <button class="export-btn" style="background:var(--info);color:white;margin-left:10px;" onclick="resetFirebaseConnection()">🔄 Change Database</button>
+    </div>
+
+    <div class="form-card" style="border-left: 3px solid var(--danger);">
+      <div class="section-title" style="color: var(--danger);">Danger Zone</div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:16px;">Deleting the database will permanently remove all admission records. This cannot be undone.</p>
+      <button class="btn btn-danger" onclick="clearDB()">Clear All Records</button>
+    </div>
+
+    <div class="form-card" style="margin-top:20px;border-left:3px solid var(--gold);">
+      <div class="section-title">🔗 Share This Portal — Get a Permanent Link</div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">
+        To share this portal as a live website link that anyone can open anywhere, anytime — without downloading any file — upload this HTML to one of these free hosting services. <strong>No location access is required.</strong>
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;">
+        <div style="padding:14px 16px;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+          <div style="font-weight:700;font-size:13px;color:var(--navy);margin-bottom:4px;">⚡ Netlify Drop <span style="font-size:10px;background:#d4f4e4;color:#1a6a40;padding:2px 6px;border-radius:10px;margin-left:4px;">Easiest · Free</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Drag &amp; drop this HTML file at <code style="font-size:11px;">app.netlify.com/drop</code> — you get a permanent shareable link in under 30 seconds. No sign-up needed.</div>
+          <a href="https://app.netlify.com/drop" target="_blank" style="font-size:12px;color:var(--info);font-weight:600;">→ Go to Netlify Drop</a>
+        </div>
+        <div style="padding:14px 16px;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+          <div style="font-weight:700;font-size:13px;color:var(--navy);margin-bottom:4px;">📁 GitHub Pages <span style="font-size:10px;background:#d4f4e4;color:#1a6a40;padding:2px 6px;border-radius:10px;margin-left:4px;">Free · Permanent</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Upload the file to a GitHub repo, enable Pages in settings → get a link like <code style="font-size:11px;">yourusername.github.io/portal</code></div>
+          <a href="https://pages.github.com" target="_blank" style="font-size:12px;color:var(--info);font-weight:600;">→ GitHub Pages Guide</a>
+        </div>
+        <div style="padding:14px 16px;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+          <div style="font-weight:700;font-size:13px;color:var(--navy);margin-bottom:4px;">🌐 Vercel <span style="font-size:10px;background:#d4f4e4;color:#1a6a40;padding:2px 6px;border-radius:10px;margin-left:4px;">Free · Fast</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Drag &amp; drop your HTML folder at <code style="font-size:11px;">vercel.com/new</code>. Get a <code style="font-size:11px;">.vercel.app</code> link instantly. Faculty can open it from any phone or desktop.</div>
+          <a href="https://vercel.com/new" target="_blank" style="font-size:12px;color:var(--info);font-weight:600;">→ Go to Vercel</a>
+        </div>
+      </div>
+
+      <div style="padding:12px 16px;background:#e8f4fd;border-radius:10px;border-left:3px solid var(--info);margin-bottom:14px;font-size:13px;color:var(--navy);">
+        <b>📌 Step-by-step (Netlify — fastest):</b><br>
+        <ol style="margin:8px 0 0 18px;font-size:12px;color:var(--muted);line-height:1.8;">
+          <li>Download this HTML file to your device</li>
+          <li>Open <b>app.netlify.com/drop</b> in your browser</li>
+          <li>Drag the HTML file onto the page</li>
+          <li>Copy the generated link — share it with all faculty members!</li>
+          <li>Anyone can open it from any device, anywhere, without installing anything</li>
+        </ol>
+      </div>
+
+      <!-- YOUR CURRENT LINK -->
+      <div style="margin-bottom:14px;padding:14px 16px;background:#f0f4ff;border-radius:10px;border:1px solid #c8d8f8;">
+        <div style="font-weight:700;font-size:13px;color:var(--navy);margin-bottom:6px;">🌐 Your Current Portal Link</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="current-url-display" readonly style="flex:1;min-width:200px;padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-family:monospace;background:white;color:var(--navy);outline:none;" value=""/>
+          <button class="btn btn-primary btn-sm" onclick="copyCurrentLink()">📋 Copy Link</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">If this is already hosted online, share this link directly. Each browser keeps its own local data — use <b>Export PDF/Excel</b> to back up and share records.</div>
+      </div>
+
+      <div style="padding:10px 14px;background:#fff9e6;border-radius:8px;font-size:12px;color:#8a5200;border-left:3px solid var(--gold);">
+        <strong>⚠️ Data Note:</strong> Student records are stored in this browser's <code>localStorage</code>. Data stays on the device where it was entered. Use <strong>Export PDF</strong> or <strong>Export Excel</strong> regularly to back up all records — especially before clearing your browser data.
+      </div>
+    </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Current records stored in <code>localStorage</code>:</p>
+      <textarea id="db-raw" readonly style="width:100%;height:220px;font-family:monospace;font-size:11px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:12px;resize:vertical;outline:none;color:var(--text);"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT AREA (hidden, rendered for print) -->
+<div id="print-area"></div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-body">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- DOCUMENT SCAN MODAL -->
+<div class="scan-modal-overlay" id="scan-modal-overlay" onclick="if(event.target===this)closeScanModal()">
+  <div class="scan-modal">
+    <button class="sm-close" onclick="closeScanModal()">✕</button>
+    <h4 id="sm-title">Scan Document</h4>
+    <p class="sm-sub" id="sm-sub">Position the document clearly within the frame and capture</p>
+    <div class="cam-box" id="cam-box">
+      <video id="cam-video" autoplay playsinline></video>
+      <canvas id="cam-canvas"></canvas>
+      <div class="cam-scan-line" id="cam-scan-line"></div>
+      <div class="no-cam-msg" id="no-cam-msg" style="display:none;">
+        📷 Camera not available.<br>Please use file upload below.
+      </div>
+    </div>
+    <div class="sm-actions">
+      <button class="sm-btn sm-btn-primary" id="sm-capture-btn" onclick="capturePhoto()">📷 Capture</button>
+      <button class="sm-btn sm-btn-success" id="sm-use-btn" onclick="useCapture()" style="display:none;">✅ Use This Photo</button>
+      <button class="sm-btn sm-btn-outline" id="sm-retake-btn" onclick="retakePhoto()" style="display:none;">↩ Retake</button>
+    </div>
+    <div class="sm-or">— or upload from device —</div>
+    <label class="sm-file-label">
+      📁 Choose File (JPG, PNG, PDF)
+      <input type="file" accept="image/*,application/pdf" onchange="handleScanFileUpload(event)"/>
+    </label>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const FACULTY_ACCOUNTS = [
+  { id: 'faculty2024', pw: 'college@123', name: 'Faculty Admin' },
+  { id: 'faculty01',   pw: 'faculty@01',  name: 'Dr. S. Kumar' },
+  { id: 'faculty02',   pw: 'faculty@02',  name: 'Prof. R. Sharma' },
+  { id: 'faculty03',   pw: 'faculty@03',  name: 'Ms. P. Nair' },
+];
+let loggedInFaculty = null;
+const DB_KEY = 'admission_portal_db';
+const FB_URL_KEY = 'portal_firebase_url';
+const DEMO_MODE_KEY = 'portal_demo_mode';
+let editingId = null;
+let studentPhotoDataUrl = null;
+let fatherPhotoDataUrl = null;
+let motherPhotoDataUrl = null;
+
+// ── FIREBASE STATE ──
+let fbApp = null, fbDB = null, fbRef = null, fbModules = null;
+let memoryDB = []; // live in-memory copy, kept in sync with Firebase
+
+// ── FIREBASE INIT ──
+async function waitForFirebaseModules(timeout = 5000) {
+  const start = Date.now();
+  while (!window._fbModules) {
+    if (Date.now() - start > timeout) return null;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return window._fbModules;
+}
+
+async function initFirebase(dbUrl) {
+  try {
+    fbModules = await waitForFirebaseModules();
+    if (!fbModules) throw new Error('Firebase modules failed to load');
+    const { initializeApp, getDatabase, ref, onValue } = fbModules;
+    fbApp = initializeApp({ databaseURL: dbUrl }, 'portal-' + Date.now());
+    fbDB = getDatabase(fbApp);
+    fbRef = ref(fbDB, 'students');
+    // Set up real-time listener
+    onValue(fbRef, (snapshot) => {
+      const data = snapshot.val();
+      memoryDB = data ? Object.values(data) : [];
+      memoryDB.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      setSyncStatus('live');
+      refreshAll();
+      renderPublicStats();
+      renderPublicRecords();
+    }, (err) => {
+      setSyncStatus('error');
+      console.error('Firebase listener error:', err);
+    });
+    return true;
+  } catch(e) {
+    console.error('Firebase init error:', e);
+    return false;
+  }
+}
+
+function setSyncStatus(status) {
+  ['nav-sd', 'public-sd'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'sd' + (status === 'syncing' ? ' syncing' : status === 'error' ? ' error' : '');
+  });
+  const labels = { live: 'Live', syncing: 'Saving…', error: 'Offline' };
+  ['nav-sync-label', 'public-sync-label'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = labels[status] || 'Live';
+  });
+}
+
+// ── DATA ACCESS (always use memoryDB) ──
+function getDB() {
+  if (isDemoMode()) {
+    try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch(e) { return []; }
+  }
+  return memoryDB;
+}
+
+function isDemoMode() {
+  return localStorage.getItem(DEMO_MODE_KEY) === '1';
+}
+
+async function saveDB(data) {
+  if (isDemoMode()) {
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+    memoryDB = data;
+    refreshAll();
+    renderPublicStats();
+    renderPublicRecords();
+    return;
+  }
+  if (!fbDB || !fbModules) { toast('Database not connected.', 'error'); return; }
+  setSyncStatus('syncing');
+  try {
+    const { ref, set } = fbModules;
+    const obj = {};
+    data.forEach(r => { obj[r.id] = r; });
+    await set(ref(fbDB, 'students'), obj);
+    // onValue listener will update memoryDB and refresh UI
+  } catch(e) {
+    setSyncStatus('error');
+    toast('Save failed: ' + e.message, 'error');
+  }
+}
+
+// ── STARTUP FLOW ──
+window.addEventListener('load', async () => {
+  const fbUrl = localStorage.getItem(FB_URL_KEY);
+  const demoMode = isDemoMode();
+
+  if (!fbUrl && !demoMode) {
+    // First run — show setup wizard
+    document.getElementById('firebase-setup').style.display = 'flex';
+    return;
+  }
+
+  if (demoMode) {
+    // Demo mode — use localStorage, go straight to login/public
+    memoryDB = getDB();
+    showLoginOrPublic();
+    return;
+  }
+
+  // Show login while connecting
+  document.getElementById('login-screen').style.display = 'flex';
+  setSyncStatus('syncing');
+  const ok = await initFirebase(fbUrl);
+  if (!ok) {
+    setSyncStatus('error');
+    toast('Could not connect to Firebase. Check URL or try again.');
+  }
+  showLoginOrPublic();
+});
+
+function showLoginOrPublic() {
+  document.getElementById('firebase-setup').style.display = 'none';
+  // Default: show login screen
+  document.getElementById('login-screen').style.display = 'flex';
+  refreshCredentialsList();
+  const el = document.getElementById('current-url-display');
+  if (el) el.value = window.location.href;
+  const dbInfoUrl = document.getElementById('dbinfo-url');
+  if (dbInfoUrl) {
+    const url = localStorage.getItem(FB_URL_KEY);
+    dbInfoUrl.textContent = url || (isDemoMode() ? 'Demo Mode (localStorage)' : '—');
+  }
+}
+
+async function connectFirebase() {
+  const url = document.getElementById('setup-db-url').value.trim();
+  const err = document.getElementById('setup-err');
+  err.style.display = 'none';
+
+  if (!url) { err.textContent = 'Please enter a Firebase database URL.'; err.style.display = 'block'; return; }
+  if (!url.startsWith('https://') || !url.includes('firebaseio.com')) {
+    err.textContent = 'Invalid URL. It should look like: https://your-project-default-rtdb.firebaseio.com';
+    err.style.display = 'block'; return;
+  }
+
+  const btn = document.querySelector('#firebase-setup .login-btn');
+  btn.textContent = 'Connecting…'; btn.disabled = true;
+
+  const ok = await initFirebase(url.replace(/\/$/, ''));
+  if (ok) {
+    localStorage.setItem(FB_URL_KEY, url.replace(/\/$/, ''));
+    localStorage.removeItem(DEMO_MODE_KEY);
+    toast('✅ Database connected!');
+    showLoginOrPublic();
+  } else {
+    err.textContent = 'Could not connect. Please check the URL and ensure Test mode is enabled in Firebase.';
+    err.style.display = 'block';
+    btn.textContent = '🔗 Connect Database'; btn.disabled = false;
+  }
+}
+
+function useDemoMode() {
+  localStorage.setItem(DEMO_MODE_KEY, '1');
+  localStorage.removeItem(FB_URL_KEY);
+  memoryDB = getDB();
+  toast('Running in offline demo mode.');
+  showLoginOrPublic();
+}
+
+function resetFirebaseConnection() {
+  if (!confirm('This will disconnect the current database. You can reconnect to a different one. Continue?')) return;
+  localStorage.removeItem(FB_URL_KEY);
+  localStorage.removeItem(DEMO_MODE_KEY);
+  window.location.reload();
+}
+
+// ── PUBLIC VIEW ──
+function showPublicView() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('public-view').style.display = 'block';
+  renderPublicStats();
+  renderPublicRecords();
+}
+
+function showFacultyLogin() {
+  document.getElementById('public-view').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function renderPublicStats() {
+  const db = getDB();
+  const bca = db.filter(r => r.course === 'BCA').length;
+  const bba = db.filter(r => r.course === 'BBA').length;
+  const bcom = db.filter(r => r.course === 'B.Com').length;
+  const avg = db.length ? (db.reduce((a,r) => a + parseFloat(r.percentage||0), 0) / db.length).toFixed(1) : '0.0';
+  const el = document.getElementById('public-stats-row');
+  if (el) el.innerHTML = `
+    <div class="stat-card gold"><div class="s-label">Total Students</div><div class="s-val">${db.length}</div></div>
+    <div class="stat-card"><div class="s-label">BCA</div><div class="s-val">${bca}</div></div>
+    <div class="stat-card"><div class="s-label">BBA</div><div class="s-val">${bba}</div></div>
+    <div class="stat-card"><div class="s-label">B.Com</div><div class="s-val">${bcom}</div></div>
+    <div class="stat-card"><div class="s-label">Avg %</div><div class="s-val">${avg}%</div></div>`;
+  const cnt = document.getElementById('public-record-count');
+  if (cnt) cnt.textContent = db.length + ' student records — read-only view';
+}
+
+function renderPublicRecords() {
+  const db = getDB();
+  const q = (document.getElementById('pub-search')?.value || '').toLowerCase();
+  const fc = document.getElementById('pub-filter-course')?.value || '';
+  const fs = document.getElementById('pub-filter-status')?.value || '';
+  const filtered = db.filter(r =>
+    (!q || r.name?.toLowerCase().includes(q) || r.uucmsId?.toLowerCase().includes(q) || r.father?.toLowerCase().includes(q) || r.course?.toLowerCase().includes(q)) &&
+    (!fc || r.course === fc) &&
+    (!fs || r.status === fs)
+  );
+  const tbody = document.getElementById('public-tbody');
+  if (!tbody) return;
+  const stc = { Confirmed: '#e8f8f0', Pending: '#fff4e0', Provisional: '#e8f0fe' };
+  const stct = { Confirmed: '#1a6a40', Pending: '#8a5200', Provisional: '#1a4fa0' };
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>No records found.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(r => `<tr>
+    <td style="font-family:monospace;font-size:12px;color:var(--muted);">${r.uucmsId}</td>
+    <td><b>${r.name}</b></td>
+    <td style="color:var(--muted);">${r.father}</td>
+    <td>${courseBadge(r.course)}</td>
+    <td>${casteBadge(r.caste)}</td>
+    <td><b>${r.percentage}%</b></td>
+    <td><span style="background:${stc[r.status]||'#f5f5f5'};color:${stct[r.status]||'#444'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${r.status}</span></td>
+    <td><button class="btn btn-secondary btn-sm" onclick="viewRecord('${r.id}')">View</button></td>
+  </tr>`).join('');
+}
+
+// ── LOGIN ──
+function doLogin() {
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  const err = document.getElementById('login-err');
+  const match = getAllFacultyAccounts().find(f => f.id === id && f.pw === pw);
+  if (match) {
+    loggedInFaculty = match;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('public-view').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('nav-user').textContent = match.name + ' (' + match.id + ')';
+    refreshAll();
+    err.style.display = 'none';
+  } else {
+    err.style.display = 'block';
+    document.getElementById('login-pw').value = '';
+  }
+}
+
+function doLogout() {
+  loggedInFaculty = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-id').value = '';
+  document.getElementById('login-pw').value = '';
+}
+
+// ── DB CRUD ──
+
+function calcPercent() {
+  const m = parseFloat(document.getElementById('f-marks').value) || 0;
+  const mx = parseFloat(document.getElementById('f-maxmarks').value) || 0;
+  document.getElementById('f-percent').value = mx > 0 ? ((m / mx) * 100).toFixed(2) + '%' : '';
+}
+
+function clearForm() {
+  ['f-name','f-father','f-mother','f-dob','f-mobile','f-parent-mobile','f-email','f-uucms',
+   'f-student-aadhar','f-father-aadhar','f-mother-aadhar',
+   'f-address','f-school','f-board','f-year','f-marks','f-maxmarks','f-percent','f-remarks'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  // Reset selects to proper defaults
+  const selDefaults = { 'f-gender': '', 'f-caste': '', 'f-course': '', 'f-acyear': '2024–2025', 'f-status': 'Confirmed' };
+  Object.entries(selDefaults).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+  removePhoto('student');
+  removePhoto('father');
+  removePhoto('mother');
+  editingId = null;
+  document.getElementById('form-heading').textContent = 'New Admission';
+  document.getElementById('form-subheading').textContent = 'Fill all required fields to register a student';
+  document.getElementById('save-btn').textContent = 'Save Admission Record';
+  showDocSection('');
+  // Reset doc uploads state
+  docUploads = {};
+  initDocSection();
+}
+
+async function saveAdmission() {
+  const name = document.getElementById('f-name').value.trim();
+  const father = document.getElementById('f-father').value.trim();
+  const mother = document.getElementById('f-mother').value.trim();
+  const address = document.getElementById('f-address').value.trim();
+  const marks = document.getElementById('f-marks').value.trim();
+  const maxmarks = document.getElementById('f-maxmarks').value.trim();
+  const caste = document.getElementById('f-caste').value;
+  const course = document.getElementById('f-course').value;
+
+  const uucmsId = document.getElementById('f-uucms').value.trim();
+
+  if (!name || !father || !mother || !address || !marks || !maxmarks || !caste || !course || !uucmsId) {
+    toast('Please fill all required (*) fields including UUCMS ID.', 'error');
+    return;
+  }
+
+  // Check duplicate UUCMS ID (skip current record when editing)
+  const existing = getDB().find(r => r.uucmsId === uucmsId && r.id !== editingId);
+  if (existing) {
+    toast('UUCMS ID already exists for: ' + existing.name, 'error');
+    return;
+  }
+
+  const pct = maxmarks > 0 ? ((parseFloat(marks)/parseFloat(maxmarks))*100).toFixed(2) : '0.00';
+
+  const db = [...getDB()];
+  if (editingId) {
+    const idx = db.findIndex(r => r.id === editingId);
+    if (idx !== -1) {
+      db[idx] = { ...db[idx],
+        name, father, mother, address,
+        dob: document.getElementById('f-dob').value,
+        gender: document.getElementById('f-gender').value,
+        caste,
+        studentAadhar: document.getElementById('f-student-aadhar').value,
+        fatherAadhar: document.getElementById('f-father-aadhar').value,
+        motherAadhar: document.getElementById('f-mother-aadhar').value,
+        mobile: document.getElementById('f-mobile').value,
+        parentMobile: document.getElementById('f-parent-mobile').value,
+        email: document.getElementById('f-email').value,
+        uucmsId: document.getElementById('f-uucms').value,
+        school: document.getElementById('f-school').value,
+        board: document.getElementById('f-board').value,
+        yearOfPassing: document.getElementById('f-year').value,
+        marksObtained: marks,
+        maxMarks: maxmarks,
+        percentage: pct,
+        course,
+        academicYear: document.getElementById('f-acyear').value,
+        status: document.getElementById('f-status').value,
+        remarks: document.getElementById('f-remarks').value,
+        photo: studentPhotoDataUrl || db[idx].photo || null,
+        fatherPhoto: fatherPhotoDataUrl || db[idx].fatherPhoto || null,
+        motherPhoto: motherPhotoDataUrl || db[idx].motherPhoto || null,
+        docScans: Object.fromEntries(
+          DOC_TYPES.map(d => [d.id, docUploads[d.id]?.dataUrl || db[idx].docScans?.[d.id] || null])
+        ),
+        updatedAt: new Date().toISOString()
+      };
+    }
+    toast('Record updated successfully.');
+  } else {
+    const record = {
+      id: Date.now().toString(),
+      name, father, mother, address,
+      dob: document.getElementById('f-dob').value,
+      gender: document.getElementById('f-gender').value,
+      caste,
+      studentAadhar: document.getElementById('f-student-aadhar').value,
+      fatherAadhar: document.getElementById('f-father-aadhar').value,
+      motherAadhar: document.getElementById('f-mother-aadhar').value,
+      mobile: document.getElementById('f-mobile').value,
+      parentMobile: document.getElementById('f-parent-mobile').value,
+      email: document.getElementById('f-email').value,
+      uucmsId: document.getElementById('f-uucms').value,
+      school: document.getElementById('f-school').value,
+      board: document.getElementById('f-board').value,
+      yearOfPassing: document.getElementById('f-year').value,
+      marksObtained: marks,
+      maxMarks: maxmarks,
+      percentage: pct,
+      course,
+      academicYear: document.getElementById('f-acyear').value,
+      status: document.getElementById('f-status').value,
+      remarks: document.getElementById('f-remarks').value,
+      photo: studentPhotoDataUrl || null,
+      fatherPhoto: fatherPhotoDataUrl || null,
+      motherPhoto: motherPhotoDataUrl || null,
+      docScans: Object.fromEntries(
+        DOC_TYPES.map(d => [d.id, docUploads[d.id]?.dataUrl || null])
+      ),
+      createdAt: new Date().toISOString()
+    };
+    db.unshift(record);
+    toast('Admission saved successfully.');
+  }
+
+  await saveDB(db);
+  clearForm();
+  showPage('records', document.querySelectorAll('.nav-tabs button')[2]);
+}
+
+async function deleteRecord(id) {
+  if (!confirm('Delete this admission record? This cannot be undone.')) return;
+  const db = getDB().filter(r => r.id !== id);
+  await saveDB(db);
+  refreshAll();
+  toast('Record deleted.');
+}
+
+function editRecord(id) {
+  closeModal();
+  const record = getDB().find(r => r.id === id);
+  if (!record) return;
+  editingId = id;
+  document.getElementById('f-name').value = record.name || '';
+  document.getElementById('f-father').value = record.father || '';
+  document.getElementById('f-mother').value = record.mother || '';
+  document.getElementById('f-dob').value = record.dob || '';
+  document.getElementById('f-gender').value = record.gender || '';
+  document.getElementById('f-caste').value = record.caste || '';
+  document.getElementById('f-student-aadhar').value = record.studentAadhar || '';
+  document.getElementById('f-father-aadhar').value = record.fatherAadhar || '';
+  document.getElementById('f-mother-aadhar').value = record.motherAadhar || '';
+  document.getElementById('f-mobile').value = record.mobile || '';
+  document.getElementById('f-parent-mobile').value = record.parentMobile || '';
+  document.getElementById('f-email').value = record.email || '';
+  document.getElementById('f-uucms').value = record.uucmsId || '';
+  document.getElementById('f-address').value = record.address || '';
+  document.getElementById('f-school').value = record.school || '';
+  document.getElementById('f-board').value = record.board || '';
+  document.getElementById('f-year').value = record.yearOfPassing || '';
+  document.getElementById('f-marks').value = record.marksObtained || '';
+  document.getElementById('f-maxmarks').value = record.maxMarks || '';
+  document.getElementById('f-percent').value = record.percentage ? record.percentage + '%' : '';
+  document.getElementById('f-course').value = record.course || '';
+  document.getElementById('f-acyear').value = record.academicYear || '2024–2025';
+  document.getElementById('f-status').value = record.status || 'Confirmed';
+  document.getElementById('f-remarks').value = record.remarks || '';
+  // Clear any stale photo state before loading new record
+  studentPhotoDataUrl = null;
+  fatherPhotoDataUrl = null;
+  motherPhotoDataUrl = null;
+  docUploads = {};
+  if (record.photo) {
+    studentPhotoDataUrl = record.photo;
+    const preview = document.getElementById('photo-preview');
+    preview.src = record.photo;
+    preview.style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('photo-label-text').style.display = 'none';
+    document.getElementById('photo-remove-btn').style.display = 'inline-block';
+    document.getElementById('photo-upload-box').style.borderColor = 'var(--success)';
+  }
+  if (record.fatherPhoto) {
+    fatherPhotoDataUrl = record.fatherPhoto;
+    const fp = document.getElementById('father-photo-preview');
+    fp.src = record.fatherPhoto;
+    fp.style.display = 'block';
+    document.getElementById('father-photo-placeholder').style.display = 'none';
+    document.getElementById('father-photo-label-text').style.display = 'none';
+    document.getElementById('father-photo-remove-btn').style.display = 'inline-block';
+    document.getElementById('father-photo-upload-box').style.borderColor = 'var(--success)';
+  }
+  if (record.motherPhoto) {
+    motherPhotoDataUrl = record.motherPhoto;
+    const mp = document.getElementById('mother-photo-preview');
+    mp.src = record.motherPhoto;
+    mp.style.display = 'block';
+    document.getElementById('mother-photo-placeholder').style.display = 'none';
+    document.getElementById('mother-photo-label-text').style.display = 'none';
+    document.getElementById('mother-photo-remove-btn').style.display = 'inline-block';
+    document.getElementById('mother-photo-upload-box').style.borderColor = 'var(--success)';
+  }
+  // Show & init doc section FIRST so grid elements exist before we restore scans into them
+  showDocSection(record.studentAadhar || '');
+  // Restore existing doc scans so they aren't lost on save
+  if (record.docScans) {
+    Object.keys(record.docScans).forEach(docId => {
+      if (!record.docScans[docId]) return;
+      docUploads[docId] = { dataUrl: record.docScans[docId] };
+      const card = document.getElementById('doc-card-' + docId);
+      const preview = document.getElementById('preview-' + docId);
+      const chip = document.getElementById('chip-' + docId);
+      if (card) card.classList.add('uploaded');
+      if (preview) { preview.src = record.docScans[docId]; }
+      if (chip) { chip.textContent = 'Uploaded'; chip.className = 'doc-status-chip'; chip.style.background='#d4f4e4'; chip.style.color='var(--success)'; }
+    });
+    updateScanSummary();
+  }
+  document.getElementById('form-heading').textContent = 'Edit Admission';
+  document.getElementById('form-subheading').textContent = 'Editing record for ' + record.name;
+  document.getElementById('save-btn').textContent = 'Update Record';
+  showPage('add', document.querySelectorAll('.nav-tabs button')[1]);
+}
+
+function viewRecord(id) {
+  const r = getDB().find(x => x.id === id);
+  if (!r) return;
+  const cc = { BCA: 'badge-bca', BBA: 'badge-bba', 'B.Com': 'badge-bcom' };
+  const sc = { SC: 'badge-sc', ST: 'badge-st', OBC: 'badge-obc', General: 'badge-gen', EWS: 'badge-gen' };
+
+  function photoBox(src, label, emoji) {
+    if (src) return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <img src="${src}" alt="${label}" style="width:90px;height:110px;object-fit:cover;border-radius:8px;border:2px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,0.1);"/>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;">${label}</div>
+    </div>`;
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:90px;height:110px;border-radius:8px;border:2px dashed var(--border);background:var(--cream);display:inline-flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;">
+        <span style="font-size:24px;">${emoji}</span>
+        <span style="font-size:9px;color:var(--muted);">No Photo</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;">${label}</div>
+    </div>`;
+  }
+
+  // Show edit/delete buttons only for logged-in faculty
+  const actionBtns = loggedInFaculty
+    ? `<button class="btn btn-primary btn-sm" onclick="editRecord('${r.id}')">✏️ Edit Record</button>
+       <button class="btn btn-print btn-sm" onclick="printRecord('${r.id}')">🖨️ Print Admission Slip</button>
+       <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}');closeModal();">Delete</button>`
+    : `<button class="btn btn-print btn-sm" onclick="printRecord('${r.id}')">🖨️ Print Admission Slip</button>
+       <span style="font-size:12px;color:var(--muted);margin-left:10px;">🔐 Log in as faculty to edit or delete records</span>`;
+
+  document.getElementById('modal-content').innerHTML = `
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;">
+      ${photoBox(r.photo,'Student','🧑')}
+      ${photoBox(r.fatherPhoto,"Father's",'👨')}
+      ${photoBox(r.motherPhoto,"Mother's",'👩')}
+      <div style="flex:1;min-width:180px;padding-top:4px;">
+        <h3 style="margin-bottom:8px;">${r.name}</h3>
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+          <span class="badge ${cc[r.course]||'badge-gen'}">${r.course}</span>
+          <span class="badge ${sc[r.caste]||'badge-gen'}">${r.caste}</span>
+          <span class="badge" style="background:#f0fff4;color:#1a6a40;">${r.status}</span>
+          <span class="badge badge-gen">UUCMS: ${r.uucmsId}</span>
+        </div>
+      </div>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="d-label">Father's Name</div><div class="d-val">${r.father}</div></div>
+      <div class="detail-item"><div class="d-label">Mother's Name</div><div class="d-val">${r.mother}</div></div>
+      <div class="detail-item"><div class="d-label">Date of Birth</div><div class="d-val">${r.dob||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Gender</div><div class="d-val">${r.gender||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Mobile</div><div class="d-val">${r.mobile||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Parent's Mobile</div><div class="d-val">${r.parentMobile||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Email</div><div class="d-val">${r.email||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">UUCMS ID</div><div class="d-val" style="font-family:monospace;">${r.uucmsId||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Student Aadhaar</div><div class="d-val">${r.studentAadhar||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Father's Aadhaar</div><div class="d-val">${r.fatherAadhar||'—'}</div></div>
+      <div class="detail-item"><div class="d-label">Mother's Aadhaar</div><div class="d-val">${r.motherAadhar||'—'}</div></div>
+      <div class="detail-item" style="grid-column:1/-1;"><div class="d-label">Address</div><div class="d-val">${r.address}</div></div>
+    </div>
+    <div class="detail-section">
+      <div class="section-title">Academic Details</div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="d-label">Previous School/College</div><div class="d-val">${r.school||'—'}</div></div>
+        <div class="detail-item"><div class="d-label">Board/University</div><div class="d-val">${r.board||'—'}</div></div>
+        <div class="detail-item"><div class="d-label">Year of Passing</div><div class="d-val">${r.yearOfPassing||'—'}</div></div>
+        <div class="detail-item"><div class="d-label">Marks</div><div class="d-val">${r.marksObtained} / ${r.maxMarks}</div></div>
+        <div class="detail-item"><div class="d-label">Percentage</div><div class="d-val" style="font-size:18px;font-family:'DM Serif Display',serif;color:var(--navy);">${r.percentage}%</div></div>
+        <div class="detail-item"><div class="d-label">Academic Year</div><div class="d-val">${r.academicYear}</div></div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="section-title">Uploaded Documents</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">
+        ${DOC_TYPES.map(doc => {
+          const src = r.docScans && r.docScans[doc.id];
+          if (src) {
+            const isPdf = src.startsWith('data:application/pdf') || src.startsWith('data:application/octet') || src.indexOf('application/pdf') !== -1;
+            const preview = isPdf
+              ? `<div onclick="window.open('${src}','_blank')" style="width:160px;height:110px;border-radius:10px;border:2px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,0.1);background:#f0ece0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
+                  <span style="font-size:32px;">📄</span>
+                  <span style="font-size:10px;color:#1a4f8a;font-weight:700;">Click to open PDF</span>
+                </div>`
+              : `<img src="${src}" alt="${doc.name}" style="width:160px;height:110px;object-fit:cover;border-radius:10px;border:2px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,0.1);cursor:pointer;" onclick="window.open(this.src,'_blank')"/>`;
+            return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:0.8px;">${doc.icon} ${doc.name}</div>
+                ${preview}
+                <span style="font-size:10px;color:var(--success);font-weight:700;">✓ Uploaded</span>
+              </div>`;
+          } else {
+            return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:0.8px;">${doc.icon} ${doc.name}</div>
+                <div style="width:160px;height:110px;border-radius:10px;border:2px dashed var(--border);background:var(--cream);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;">
+                  <span style="font-size:22px;">${doc.icon}</span>
+                  <span style="font-size:10px;color:var(--muted);">${doc.required ? '⚠ Required' : 'Optional'}</span>
+                </div>
+                <span style="font-size:10px;color:var(--muted);">Not uploaded</span>
+              </div>`;
+          }
+        }).join('')}
+      </div>
+    </div>
+    ${r.remarks ? `<div class="detail-section"><div class="section-title">Remarks</div><p style="font-size:14px;color:var(--muted);">${r.remarks}</p></div>` : ''}
+    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      ${actionBtns}
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function courseBadge(c) {
+  const m = { BCA: 'badge-bca', BBA: 'badge-bba', 'B.Com': 'badge-bcom' };
+  return `<span class="badge ${m[c]||'badge-gen'}">${c||'—'}</span>`;
+}
+function casteBadge(c) {
+  const m = { SC: 'badge-sc', ST: 'badge-st', OBC: 'badge-obc', General: 'badge-gen', EWS: 'badge-gen' };
+  return `<span class="badge ${m[c]||'badge-gen'}">${c||'—'}</span>`;
+}
+
+function refreshAll() {
+  renderDashboard();
+  renderRecords();
+  renderDBInfo();
+}
+
+function renderDashboard() {
+  const db = getDB();
+  const bca = db.filter(r => r.course === 'BCA').length;
+  const bba = db.filter(r => r.course === 'BBA').length;
+  const bcom = db.filter(r => r.course === 'B.Com').length;
+  const avg = db.length ? (db.reduce((a,r) => a + parseFloat(r.percentage||0), 0) / db.length).toFixed(1) : '0.0';
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card gold"><div class="s-label">Total Students</div><div class="s-val">${db.length}</div><div class="s-sub">All admissions</div></div>
+    <div class="stat-card"><div class="s-label">BCA</div><div class="s-val">${bca}</div><div class="s-sub">Computer Applications</div></div>
+    <div class="stat-card"><div class="s-label">BBA</div><div class="s-val">${bba}</div><div class="s-sub">Business Administration</div></div>
+    <div class="stat-card"><div class="s-label">B.Com</div><div class="s-val">${bcom}</div><div class="s-sub">Commerce</div></div>
+    <div class="stat-card"><div class="s-label">Avg. Percentage</div><div class="s-val">${avg}%</div><div class="s-sub">All students</div></div>`;
+  const recent = db.slice(0, 8);
+  const tbody = document.getElementById('recent-tbody');
+  if (!recent.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No admissions yet. <a href="#" onclick="showPage('add',document.querySelectorAll('.nav-tabs button')[1])">Add the first one</a>.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recent.map(r => `<tr>
+    <td style="font-family:monospace;font-size:12px;color:var(--muted);">${r.uucmsId}</td>
+    <td><b>${r.name}</b></td>
+    <td>${courseBadge(r.course)}</td>
+    <td>${casteBadge(r.caste)}</td>
+    <td><b>${r.percentage}%</b></td>
+    <td><button class="btn btn-secondary btn-sm" onclick="viewRecord('${r.id}')">View</button></td>
+  </tr>`).join('');
+}
+
+function renderRecords() {
+  const db = getDB();
+  const q  = (document.getElementById('rec-search')?.value || '').toLowerCase().trim();
+  const fc = document.getElementById('filter-course')?.value || '';
+  const fca = document.getElementById('filter-caste')?.value || '';
+  const fs = document.getElementById('filter-status')?.value || '';
+  const filtered = db.filter(r =>
+    (!q  || (r.name||'').toLowerCase().includes(q) || (r.uucmsId||'').toLowerCase().includes(q)
+          || (r.father||'').toLowerCase().includes(q) || (r.mobile||'').includes(q)
+          || (r.studentAadhar||'').replace(/\s/g,'').includes(q.replace(/\s/g,''))) &&
+    (!fc  || r.course === fc) &&
+    (!fca || r.caste === fca) &&
+    (!fs  || r.status === fs)
+  );
+  const tbody = document.getElementById('records-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>No records found.</p></div></td></tr>`;
+    return;
+  }
+  const sc = { SC: 'badge-sc', ST: 'badge-st', OBC: 'badge-obc', General: 'badge-gen', EWS: 'badge-gen' };
+  const stc = { Confirmed: '#e8f8f0', Pending: '#fff4e0', Provisional: '#e8f0fe' };
+  const stct = { Confirmed: '#1a6a40', Pending: '#8a5200', Provisional: '#1a4fa0' };
+  tbody.innerHTML = filtered.map(r => `<tr>
+    <td style="font-family:monospace;font-size:12px;color:var(--muted);">${r.uucmsId}</td>
+    <td><b>${r.name}</b></td>
+    <td style="color:var(--muted);">${r.father}</td>
+    <td>${courseBadge(r.course)}</td>
+    <td>${casteBadge(r.caste)}</td>
+    <td><b>${r.percentage}%</b></td>
+    <td><span style="background:${stc[r.status]||'#f5f5f5'};color:${stct[r.status]||'#444'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${r.status}</span></td>
+    <td>
+      <button class="btn btn-secondary btn-sm" onclick="viewRecord('${r.id}')" style="margin-right:4px;">View</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}')">Del</button>
+    </td>
+  </tr>`).join('');
+}
+
+function renderDBInfo() {
+  const raw = isDemoMode()
+    ? (localStorage.getItem(DB_KEY) || '[]')
+    : JSON.stringify(memoryDB);
+  try {
+    document.getElementById('db-raw').value = JSON.stringify(JSON.parse(raw), null, 2);
+  } catch(e) {
+    document.getElementById('db-raw').value = raw;
+  }
+  const dbInfoUrl = document.getElementById('dbinfo-url');
+  if (dbInfoUrl) {
+    const url = localStorage.getItem(FB_URL_KEY);
+    dbInfoUrl.textContent = url || (isDemoMode() ? 'Demo Mode (localStorage)' : '—');
+  }
+}
+
+async function clearDB() {
+  if (!confirm('Delete ALL admission records? This is permanent and cannot be undone.')) return;
+  await saveDB([]);
+  refreshAll();
+  toast('All records deleted.');
+}
+
+// ── PAGE NAVIGATION ──
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (name === 'add') {
+    showDocSection(document.getElementById('f-student-aadhar')?.value || '');
+  }
+}
+
+// ── TOAST ──
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderLeftColor = type === 'error' ? 'var(--danger)' : 'var(--gold)';
+  t.classList.add('show');
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── EXPORT PDF ──
+function exportPDF() {
+  const db = getDB();
+  if (!db.length) { toast('No records to export.'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  doc.setFillColor(15, 31, 61);
+  doc.rect(0, 0, 297, 22, 'F');
+  doc.setTextColor(201, 168, 76);
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('College Admission Portal — All Records', 148.5, 13, { align: 'center' });
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(8);
+  doc.text('Exported: ' + new Date().toLocaleString('en-IN') + '   |   Total Students: ' + db.length, 148.5, 19, { align: 'center' });
+  const cols = ['UUCMS ID','Student Name','Father Name','Mother Name','Course','Caste','%','Status','Student Mobile','Parent Mobile','Email','Student Aadhaar',"Father's Aadhaar","Mother's Aadhaar",'DOB','Gender','School/College','Board','Year','Marks','Max','Academic Year','Address','Remarks'];
+  // Strip base64 photos/docs — only include text fields
+  const rows = db.map(r => [
+    r.uucmsId||'—', r.name||'—', r.father||'—', r.mother||'—',
+    r.course||'—', r.caste||'—', (r.percentage||'0')+'%', r.status||'—',
+    r.mobile||'—', r.parentMobile||'—', r.email||'—',
+    r.studentAadhar||'—', r.fatherAadhar||'—', r.motherAadhar||'—',
+    r.dob ? new Date(r.dob).toLocaleDateString('en-IN') : '—',
+    r.gender||'—', r.school||'—', r.board||'—', r.yearOfPassing||'—',
+    r.marksObtained||'—', r.maxMarks||'—', r.academicYear||'—',
+    (r.address||'—').replace(/\n/g,' '), r.remarks||'—'
+  ]);
+  doc.autoTable({
+    head: [cols],
+    body: rows,
+    startY: 26,
+    styles: {
+      fontSize: 6.5,
+      cellPadding: { top: 3, bottom: 3, left: 2, right: 2 },
+      overflow: 'linebreak',
+      lineWidth: 0.3,
+      lineColor: [180, 170, 150],
+      valign: 'middle',
+      minCellHeight: 8
+    },
+    headStyles: {
+      fillColor: [15, 31, 61],
+      textColor: [201, 168, 76],
+      fontStyle: 'bold',
+      fontSize: 6.5,
+      lineWidth: 0.4,
+      lineColor: [201, 168, 76],
+      halign: 'center'
+    },
+    alternateRowStyles: {
+      fillColor: [250, 248, 243]
+    },
+    bodyStyles: {
+      lineWidth: 0.3,
+      lineColor: [180, 170, 150]
+    },
+    tableLineWidth: 0.5,
+    tableLineColor: [100, 90, 70],
+    margin: { left: 6, right: 6 },
+    didDrawPage: function(data) {
+      // Re-draw header on every new page
+      doc.setFillColor(15, 31, 61);
+      doc.rect(0, 0, 297, 22, 'F');
+      doc.setTextColor(201, 168, 76);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('College Admission Portal — All Records', 148.5, 13, { align: 'center' });
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(8);
+      doc.text('Exported: ' + new Date().toLocaleString('en-IN') + '   |   Total Students: ' + db.length, 148.5, 19, { align: 'center' });
+    }
+  });
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7);
+    doc.setTextColor(150);
+    doc.text('Page ' + i + ' of ' + pageCount + '  |  College Admission Portal', 148.5, doc.internal.pageSize.height - 4, { align: 'center' });
+  }
+  doc.save('admissions_' + new Date().toISOString().slice(0,10) + '.pdf');
+  toast('✅ PDF exported!');
+  showPostExportSearch();
+}
+
+// ── EXPORT EXCEL ──
+async function exportExcel() {
+  const db = getDB();
+  if (!db.length) { toast('No records to export.'); return; }
+
+  // Dynamically load SheetJS if not already loaded
+  if (!window.XLSX) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  const headers = ['UUCMS ID','Student Name','Father Name','Mother Name','DOB','Gender','Caste','Course','Academic Year','Status','Student Mobile','Parent Mobile','Email','Student Aadhaar',"Father's Aadhaar","Mother's Aadhaar",'Previous School/College','Board/University','Year of Passing','Marks Obtained','Max Marks','Percentage','Address','Remarks','Created At'];
+
+  const rows = db.map(r => [
+    r.uucmsId||'', r.name||'', r.father||'', r.mother||'',
+    r.dob ? new Date(r.dob).toLocaleDateString('en-IN') : '',
+    r.gender||'', r.caste||'', r.course||'', r.academicYear||'', r.status||'',
+    r.mobile||'', r.parentMobile||'', r.email||'',
+    r.studentAadhar||'', r.fatherAadhar||'', r.motherAadhar||'',
+    r.school||'', r.board||'', r.yearOfPassing||'',
+    r.marksObtained||'', r.maxMarks||'', r.percentage ? r.percentage+'%' : '',
+    (r.address||'').replace(/\n/g,' '), r.remarks||'',
+    r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN') : ''
+  ]);
+
+  const wsData = [headers, ...rows];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Auto-fit column widths based on max content length in each column
+  const colWidths = headers.map((h, colIdx) => {
+    const maxLen = wsData.reduce((max, row) => {
+      const val = row[colIdx] != null ? String(row[colIdx]) : '';
+      return Math.max(max, val.length);
+    }, h.length);
+    return { wch: Math.min(maxLen + 2, 50) }; // cap at 50 chars wide
+  });
+  ws['!cols'] = colWidths;
+
+  // Style header row bold
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const cellRef = XLSX.utils.encode_cell({ r: 0, c: C });
+    if (!ws[cellRef]) continue;
+    ws[cellRef].s = { font: { bold: true }, fill: { fgColor: { rgb: '0F1F3D' } }, color: { rgb: 'C9A84C' } };
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Admissions');
+  XLSX.writeFile(wb, 'admissions_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  toast('✅ Excel exported successfully!');
+  showPostExportSearch();
+}
+
+function showPostExportSearch() {
+  showPage('records', document.querySelectorAll('.nav-tabs button')[2]);
+}
+
+// ── COPY PORTAL LINK ──
+function copyCurrentLink() {
+  const url = window.location.href;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('Portal link copied to clipboard!'));
+  } else {
+    const el = document.getElementById('current-url-display');
+    el.select(); document.execCommand('copy');
+    toast('Link copied!');
+  }
+}
+
+// ── PRINT ADMISSION SLIP ──
+function printRecord(id) {
+  const r = getDB().find(x => x.id === id);
+  if (!r) return;
+
+  function photoHTML(src, label, emoji) {
+    if (src) return `<div class="ps-photo-box"><img src="${src}" alt="${label}"/><div class="ps-photo-label">${label}</div></div>`;
+    return `<div class="ps-photo-box"><div class="ps-photo-placeholder">${emoji}</div><div class="ps-photo-label">${label}</div></div>`;
+  }
+
+  const slip = `<div class="print-slip">
+    <div class="ps-header">
+      <div class="ps-header-logo">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none"><path d="M16 4L28 10V22L16 28L4 22V10L16 4Z" stroke="#0f1f3d" stroke-width="1.5" fill="none"/><path d="M16 10 C13 10 11 12 11 15 C11 18 13 20 16 20 C19 20 21 18 21 15 C21 12 19 10 16 10Z" fill="#c9a84c" opacity="0.8"/><path d="M10 22 L10 20 C10 17 12.5 15.5 16 15.5 C19.5 15.5 22 17 22 20 L22 22" stroke="#0f1f3d" stroke-width="1.5"/></svg>
+      </div>
+      <div class="ps-header-title">
+        <h1>Admission Slip</h1>
+        <p>College Admission Portal — Official Record</p>
+      </div>
+      <div class="ps-header-adm">
+        <div class="adm-num">${r.uucmsId || '—'}</div>
+        <div class="adm-date">UUCMS ID</div>
+        <div class="adm-date">Printed: ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+        <div class="adm-date">A.Y.: ${r.academicYear || '—'}</div>
+      </div>
+    </div>
+    <div class="ps-body">
+      <div class="ps-photos-row">
+        ${photoHTML(r.photo,'Student','🧑')}
+        ${photoHTML(r.fatherPhoto,'Father','👨')}
+        ${photoHTML(r.motherPhoto,'Mother','👩')}
+        <div class="ps-info-block">
+          <div style="font-size:20px;font-weight:700;color:#0f1f3d;margin-bottom:6px;">${r.name}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <span style="background:#e8f0fe;color:#1a4fa0;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.course}</span>
+            <span style="background:#f2f2f2;color:#444;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.caste}</span>
+            <span style="background:${r.status==='Confirmed'?'#e8f8f0':r.status==='Pending'?'#fff4e0':'#e8f0fe'};color:${r.status==='Confirmed'?'#1a6a40':r.status==='Pending'?'#8a5200':'#1a4fa0'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.status}</span>
+          </div>
+          <div style="font-size:11px;color:#6b6b6b;line-height:1.7;">
+            <div><b>Father:</b> ${r.father}</div>
+            <div><b>Mother:</b> ${r.mother}</div>
+            <div><b>DOB:</b> ${r.dob ? new Date(r.dob).toLocaleDateString('en-IN') : '—'} &nbsp;|&nbsp; <b>Gender:</b> ${r.gender || '—'}</div>
+            ${r.uucmsId ? `<div><b>UUCMS ID:</b> ${r.uucmsId}</div>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="ps-section-title">Personal Information</div>
+      <div class="ps-grid three">
+        <div class="ps-item"><div class="ps-label">Mobile</div><div class="ps-val">${r.mobile||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">Parent's Mobile</div><div class="ps-val">${r.parentMobile||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">Email</div><div class="ps-val">${r.email||'—'}</div></div>
+        <div class="ps-item full"><div class="ps-label">Address</div><div class="ps-val">${r.address}</div></div>
+      </div>
+
+      <div class="ps-section-title">Aadhaar Numbers</div>
+      <div class="ps-grid three">
+        <div class="ps-item"><div class="ps-label">🪪 Student Aadhaar</div><div class="ps-val" style="font-family:monospace;font-size:13px;">${r.studentAadhar||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">👨 Father's Aadhaar</div><div class="ps-val" style="font-family:monospace;font-size:13px;">${r.fatherAadhar||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">👩 Mother's Aadhaar</div><div class="ps-val" style="font-family:monospace;font-size:13px;">${r.motherAadhar||'—'}</div></div>
+      </div>
+
+      <div class="ps-section-title">Academic Details</div>
+      <div class="ps-grid three">
+        <div class="ps-item"><div class="ps-label">Previous Institution</div><div class="ps-val">${r.school||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">Board / University</div><div class="ps-val">${r.board||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">Year of Passing</div><div class="ps-val">${r.yearOfPassing||'—'}</div></div>
+        <div class="ps-item"><div class="ps-label">Marks Obtained</div><div class="ps-val">${r.marksObtained} / ${r.maxMarks}</div></div>
+        <div class="ps-item"><div class="ps-label">Percentage</div><div class="ps-val" style="font-size:16px;font-weight:700;color:#0f1f3d;">${r.percentage}%</div></div>
+        <div class="ps-item"><div class="ps-label">Course Admitted</div><div class="ps-val" style="font-weight:700;">${r.course}</div></div>
+      </div>
+
+      ${r.remarks ? `<div class="ps-section-title">Remarks</div><div style="font-size:12px;color:#6b6b6b;">${r.remarks}</div>` : ''}
+    </div>
+
+    <div class="ps-footer">
+      <div class="ps-footer-stamp">
+        <div>UUCMS ID: <b>${r.uucmsId || '—'}</b></div>
+        <div>Generated: ${new Date().toLocaleString('en-IN')}</div>
+      </div>
+      <div class="ps-sig-box"><div class="ps-sig-line"></div><div class="ps-sig-label">Student Signature</div></div>
+      <div class="ps-sig-box"><div class="ps-sig-line"></div><div class="ps-sig-label">Parent / Guardian Signature</div></div>
+      <div class="ps-sig-box"><div class="ps-sig-line"></div><div class="ps-sig-label">Faculty In-Charge</div></div>
+    </div>
+  </div>`;
+
+  const printArea = document.getElementById('print-area');
+  printArea.innerHTML = slip;
+  printArea.style.display = 'block';
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { printArea.style.display = 'none'; }, 600);
+  }, 120);
+}
+
+// ── LOGIN TABS ──
+function switchLoginTab(tab) {
+  document.querySelectorAll('.login-tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (i===0 && tab==='signin') || (i===1 && tab==='signup'));
+  });
+  document.getElementById('panel-signin').classList.toggle('active', tab==='signin');
+  document.getElementById('panel-signup').classList.toggle('active', tab==='signup');
+}
+
+// ── SIGN UP ──
+const SIGNUP_ADMIN_KEY = 'COLLEGE@ADMIN2024';
+const EXTRA_ACCOUNTS_KEY = 'portal_extra_accounts';
+
+function getExtraAccounts() {
+  try { return JSON.parse(localStorage.getItem(EXTRA_ACCOUNTS_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveExtraAccounts(arr) { localStorage.setItem(EXTRA_ACCOUNTS_KEY, JSON.stringify(arr)); }
+function getAllFacultyAccounts() { return [...FACULTY_ACCOUNTS, ...getExtraAccounts()]; }
+
+function doSignUp() {
+  const name = document.getElementById('su-name').value.trim();
+  const id   = document.getElementById('su-id').value.trim();
+  const pw   = document.getElementById('su-pw').value;
+  const pw2  = document.getElementById('su-pw2').value;
+  const key  = document.getElementById('su-admin-key').value;
+  const err  = document.getElementById('signup-err');
+  const ok   = document.getElementById('signup-ok');
+  err.style.display = 'none'; ok.style.display = 'none';
+  if (!name || !id || !pw || !pw2 || !key) { err.textContent = 'Please fill all fields.'; err.style.display='block'; return; }
+  if (pw !== pw2) { err.textContent = 'Passwords do not match.'; err.style.display='block'; return; }
+  if (pw.length < 6) { err.textContent = 'Password must be at least 6 characters.'; err.style.display='block'; return; }
+  if (key !== SIGNUP_ADMIN_KEY) { err.textContent = 'Invalid Admin Key. Contact the portal administrator.'; err.style.display='block'; return; }
+  const allAccounts = getAllFacultyAccounts();
+  if (allAccounts.some(a => a.id === id)) { err.textContent = 'Faculty ID already exists.'; err.style.display='block'; return; }
+  const extra = getExtraAccounts();
+  extra.push({ id, pw, name });
+  saveExtraAccounts(extra);
+  ok.textContent = `✅ Account created! ID: "${id}" — you can now Sign In.`;
+  ok.style.display = 'block';
+  ['su-name','su-id','su-pw','su-pw2','su-admin-key'].forEach(x => document.getElementById(x).value = '');
+  setTimeout(() => switchLoginTab('signin'), 2200);
+}
+
+function refreshCredentialsList() {}
+
+</script>
+
+<script>
+// ── DOCUMENT SCANNING SYSTEM ──
+const DOC_TYPES = [
+  { id: 'student_aadhar',  name: 'Student Aadhaar Card',    icon: '🪪', color: '#e8f0fe', required: true  },
+  { id: 'father_aadhar',   name: "Father's Aadhaar Card",   icon: '👨', color: '#e8f8f0', required: true  },
+  { id: 'mother_aadhar',   name: "Mother's Aadhaar Card",   icon: '👩', color: '#fff4e0', required: true  },
+  { id: 'caste_cert',      name: 'Caste Certificate',        icon: '📜', color: '#fdecea', required: true  },
+  { id: 'marks_card_10',   name: '10th Marks Card',          icon: '📋', color: '#eef4fd', required: true  },
+  { id: 'marks_card_12',   name: '12th / PU Marks Card',     icon: '📋', color: '#eef4fd', required: true  },
+  { id: 'transfer_cert',   name: 'Transfer Certificate (TC)',icon: '📄', color: '#f3f0ff', required: true  },
+  { id: 'income_cert',     name: 'Income Certificate',       icon: '💰', color: '#fffde8', required: false },
+];
+
+let docUploads = {};       // { docId: { name, dataUrl, type } }
+let activeScanDocId = null;
+let camStream = null;
+let capturedDataUrl = null;
+
+function initDocSection() {
+  const grid = document.getElementById('doc-cards-grid');
+  grid.innerHTML = DOC_TYPES.map(doc => `
+    <div class="doc-card" id="doc-card-${doc.id}">
+      <div class="doc-card-top">
+        <div class="doc-type-icon" style="background:${doc.color};">${doc.icon}</div>
+        <div class="doc-card-info">
+          <div class="doc-name">${doc.name}${doc.required ? ' <span style="color:var(--danger)">*</span>' : ''}</div>
+          <span class="doc-status-chip" id="chip-${doc.id}">Pending</span>
+        </div>
+      </div>
+      <div class="doc-preview-placeholder" onclick="openScanModal('${doc.id}')">
+        <input type="file" accept="image/*,application/pdf" onchange="handleCardFileUpload(event,'${doc.id}')" onclick="event.stopPropagation()"/>
+        <span class="ph-icon">📤</span>
+        <span class="ph-text">Tap to upload<br>or scan</span>
+      </div>
+      <img class="doc-preview" id="preview-${doc.id}" src="" alt="Preview"/>
+      <div class="doc-preview-pdf" id="preview-pdf-${doc.id}">
+        <div class="pdf-label" onclick="openPdfPreview('${doc.id}')">
+          <span>📄</span>
+          <span>PDF Uploaded — Tap to view</span>
+        </div>
+      </div>
+      <div class="scan-progress-bar" id="prog-${doc.id}"><div class="scan-progress-fill"></div></div>
+      <div class="doc-actions">
+        <button class="doc-btn doc-btn-scan" onclick="openScanModal('${doc.id}')">📷 Scan / Upload</button>
+        <button class="doc-btn doc-btn-remove" onclick="removeDoc('${doc.id}')">✕ Remove</button>
+      </div>
+    </div>
+  `).join('');
+  updateScanSummary();
+}
+
+function showDocSection(aadharValue) {
+  const section = document.getElementById('doc-scan-section');
+  const sub = document.getElementById('scan-section-sub');
+  // Always show the document section
+  section.classList.add('visible');
+  if (aadharValue && aadharValue.replace(/\s/g,'').length >= 12) {
+    sub.textContent = `Aadhaar: ${aadharValue} — Please upload/scan all required documents below`;
+  } else {
+    sub.textContent = 'Upload or scan all required documents for admission';
+  }
+  if (!document.getElementById('doc-cards-grid').children.length) {
+    initDocSection();
+  }
+}
+
+function handleCardFileUpload(event, docId) {
+  const file = event.target.files[0];
+  if (!file) return;
+  processDocFile(file, docId);
+}
+
+function processDocFile(file, docId) {
+  const card = document.getElementById('doc-card-' + docId);
+  const prog = document.getElementById('prog-' + docId);
+  prog.classList.add('scanning');
+  setTimeout(() => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      docUploads[docId] = { name: file.name, dataUrl, type: file.type };
+      const preview = document.getElementById('preview-' + docId);
+      const previewPdf = document.getElementById('preview-pdf-' + docId);
+      if (file.type === 'application/pdf') {
+        card.classList.add('pdf-type');
+        // Hide image preview, show PDF preview box
+        preview.style.display = 'none';
+        preview.src = '';
+        if (previewPdf) {
+          previewPdf.style.display = 'block';
+          // Show a clickable PDF preview with filename
+          previewPdf.innerHTML = `<div class="pdf-label" onclick="openPdfPreview('${docId}')">
+            <span>📄</span>
+            <span style="font-size:10px;word-break:break-all;padding:0 8px;text-align:center;">${file.name}</span>
+            <span style="font-size:10px;color:var(--info);font-weight:700;">Click to open PDF</span>
+          </div>`;
+        }
+      } else {
+        // Image: show normally
+        if (previewPdf) previewPdf.style.display = 'none';
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+      }
+      card.classList.add('uploaded');
+      document.getElementById('chip-' + docId).textContent = '✓ Uploaded';
+      prog.classList.remove('scanning');
+      updateScanSummary();
+      toast('Document uploaded: ' + DOC_TYPES.find(d => d.id === docId)?.name);
+    };
+    reader.readAsDataURL(file);
+  }, 200);
+}
+
+function removeDoc(docId) {
+  delete docUploads[docId];
+  const card = document.getElementById('doc-card-' + docId);
+  card.classList.remove('uploaded');
+  card.classList.remove('pdf-type');
+  document.getElementById('chip-' + docId).textContent = 'Pending';
+  document.getElementById('preview-' + docId).src = '';
+  const previewPdf = document.getElementById('preview-pdf-' + docId);
+  if (previewPdf) { previewPdf.style.display = 'none'; previewPdf.innerHTML = ''; }
+  updateScanSummary();
+}
+
+function openPdfPreview(docId) {
+  const upload = docUploads[docId];
+  if (!upload || upload.type !== 'application/pdf') return;
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(`<!DOCTYPE html><html><head><title>${upload.name}</title></head><body style="margin:0;padding:0;height:100vh;">
+      <embed src="${upload.dataUrl}" type="application/pdf" width="100%" height="100%"/>
+    </body></html>`);
+    win.document.close();
+  }
+}
+
+function updateScanSummary() {
+  const chips = document.getElementById('scan-summary-chips');
+  chips.innerHTML = DOC_TYPES.map(doc => {
+    const done = !!docUploads[doc.id];
+    return `<span class="ss-chip ${done ? 'done' : 'pending'}">${doc.icon} ${doc.name.split(' ')[0]} ${done ? '✓' : '…'}</span>`;
+  }).join('');
+}
+
+// Camera scan modal
+function openScanModal(docId) {
+  activeScanDocId = docId;
+  capturedDataUrl = null;
+  const doc = DOC_TYPES.find(d => d.id === docId);
+  document.getElementById('sm-title').textContent = 'Scan: ' + doc.name;
+  document.getElementById('sm-sub').textContent = 'Use camera to scan or upload from device';
+  document.getElementById('cam-canvas').style.display = 'none';
+  document.getElementById('cam-video').style.display = 'block';
+  document.getElementById('sm-capture-btn').style.display = '';
+  document.getElementById('sm-use-btn').style.display = 'none';
+  document.getElementById('sm-retake-btn').style.display = 'none';
+  document.getElementById('cam-scan-line').style.display = '';
+  document.getElementById('no-cam-msg').style.display = 'none';
+  document.getElementById('scan-modal-overlay').classList.add('open');
+  startCamera();
+}
+
+function closeScanModal() {
+  stopCamera();
+  document.getElementById('scan-modal-overlay').classList.remove('open');
+  activeScanDocId = null;
+  capturedDataUrl = null;
+}
+
+function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('no-cam-msg').style.display = 'flex';
+    document.getElementById('cam-video').style.display = 'none';
+    document.getElementById('cam-scan-line').style.display = 'none';
+    document.getElementById('sm-capture-btn').style.display = 'none';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(stream => {
+      camStream = stream;
+      const video = document.getElementById('cam-video');
+      video.srcObject = stream;
+    })
+    .catch(() => {
+      document.getElementById('no-cam-msg').style.display = 'flex';
+      document.getElementById('cam-video').style.display = 'none';
+      document.getElementById('cam-scan-line').style.display = 'none';
+      document.getElementById('sm-capture-btn').style.display = 'none';
+    });
+}
+
+function stopCamera() {
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+}
+
+function capturePhoto() {
+  const video = document.getElementById('cam-video');
+  const canvas = document.getElementById('cam-canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  capturedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  video.style.display = 'none';
+  canvas.style.display = 'block';
+  document.getElementById('cam-scan-line').style.display = 'none';
+  document.getElementById('sm-capture-btn').style.display = 'none';
+  document.getElementById('sm-use-btn').style.display = '';
+  document.getElementById('sm-retake-btn').style.display = '';
+  stopCamera();
+}
+
+function retakePhoto() {
+  capturedDataUrl = null;
+  const video = document.getElementById('cam-video');
+  const canvas = document.getElementById('cam-canvas');
+  canvas.style.display = 'none';
+  video.style.display = 'block';
+  document.getElementById('cam-scan-line').style.display = '';
+  document.getElementById('sm-capture-btn').style.display = '';
+  document.getElementById('sm-use-btn').style.display = 'none';
+  document.getElementById('sm-retake-btn').style.display = 'none';
+  startCamera();
+}
+
+function useCapture() {
+  if (!capturedDataUrl || !activeScanDocId) return;
+  const docId = activeScanDocId;
+  docUploads[docId] = { name: 'scanned_' + docId + '.jpg', dataUrl: capturedDataUrl, type: 'image/jpeg' };
+  const card = document.getElementById('doc-card-' + docId);
+  const preview = document.getElementById('preview-' + docId);
+  const previewPdf = document.getElementById('preview-pdf-' + docId);
+  // Camera captures are always images
+  card.classList.remove('pdf-type');
+  if (previewPdf) { previewPdf.style.display = 'none'; }
+  preview.src = capturedDataUrl;
+  preview.style.display = 'block';
+  card.classList.add('uploaded');
+  document.getElementById('chip-' + docId).textContent = '✓ Scanned';
+  updateScanSummary();
+  toast('Document scanned: ' + DOC_TYPES.find(d => d.id === docId)?.name);
+  closeScanModal();
+}
+
+function handleScanFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file || !activeScanDocId) return;
+  const docId = activeScanDocId;
+  closeScanModal();
+  processDocFile(file, docId);
+}
+
+function formatAadhar(input) {
+  let v = input.value.replace(/\D/g, '').slice(0, 12);
+  input.value = v.replace(/(\d{4})(\d{0,4})(\d{0,4})/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' '));
+}
+// Hook Aadhaar inputs to reveal doc section
+function hookAadharInputs() {
+  const studentAadhar = document.getElementById('f-student-aadhar');
+  const fatherAadhar  = document.getElementById('f-father-aadhar');
+  const motherAadhar  = document.getElementById('f-mother-aadhar');
+  [studentAadhar, fatherAadhar, motherAadhar].forEach(el => {
+    if (el) el.addEventListener('input', () => {
+      const val = (studentAadhar?.value || fatherAadhar?.value || motherAadhar?.value || '').replace(/\s/g,'');
+      showDocSection(val);
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  hookAadharInputs();
+  showDocSection('');
+});
+
+let toastTimer;
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderLeftColor = type === 'error' ? '#c0392b' : '#c9a84c';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── PHOTO UPLOAD ──
+// (Variables declared once in main script block above)
+function handlePhotoUpload(event, who) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    if (who === 'student') {
+      studentPhotoDataUrl = dataUrl;
+      const preview = document.getElementById('photo-preview');
+      preview.src = dataUrl; preview.style.display = 'block';
+      document.getElementById('photo-placeholder').style.display = 'none';
+      document.getElementById('photo-label-text').style.display = 'none';
+      document.getElementById('photo-remove-btn').style.display = 'inline-block';
+      document.getElementById('photo-upload-box').style.borderColor = 'var(--success)';
+    } else if (who === 'father') {
+      fatherPhotoDataUrl = dataUrl;
+      const preview = document.getElementById('father-photo-preview');
+      preview.src = dataUrl; preview.style.display = 'block';
+      document.getElementById('father-photo-placeholder').style.display = 'none';
+      document.getElementById('father-photo-label-text').style.display = 'none';
+      document.getElementById('father-photo-remove-btn').style.display = 'inline-block';
+      document.getElementById('father-photo-upload-box').style.borderColor = 'var(--success)';
+    } else if (who === 'mother') {
+      motherPhotoDataUrl = dataUrl;
+      const preview = document.getElementById('mother-photo-preview');
+      preview.src = dataUrl; preview.style.display = 'block';
+      document.getElementById('mother-photo-placeholder').style.display = 'none';
+      document.getElementById('mother-photo-label-text').style.display = 'none';
+      document.getElementById('mother-photo-remove-btn').style.display = 'inline-block';
+      document.getElementById('mother-photo-upload-box').style.borderColor = 'var(--success)';
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto(who) {
+  if (who === 'student') {
+    studentPhotoDataUrl = null;
+    document.getElementById('photo-preview').src = '';
+    document.getElementById('photo-preview').style.display = 'none';
+    document.getElementById('photo-placeholder').style.display = 'block';
+    document.getElementById('photo-label-text').style.display = 'block';
+    document.getElementById('photo-remove-btn').style.display = 'none';
+    document.getElementById('photo-upload-box').style.borderColor = 'var(--border)';
+    document.getElementById('f-photo-input').value = '';
+  } else if (who === 'father') {
+    fatherPhotoDataUrl = null;
+    document.getElementById('father-photo-preview').src = '';
+    document.getElementById('father-photo-preview').style.display = 'none';
+    document.getElementById('father-photo-placeholder').style.display = 'block';
+    document.getElementById('father-photo-label-text').style.display = 'block';
+    document.getElementById('father-photo-remove-btn').style.display = 'none';
+    document.getElementById('father-photo-upload-box').style.borderColor = 'var(--border)';
+    document.getElementById('f-father-photo-input').value = '';
+  } else if (who === 'mother') {
+    motherPhotoDataUrl = null;
+    document.getElementById('mother-photo-preview').src = '';
+    document.getElementById('mother-photo-preview').style.display = 'none';
+    document.getElementById('mother-photo-placeholder').style.display = 'block';
+    document.getElementById('mother-photo-label-text').style.display = 'block';
+    document.getElementById('mother-photo-remove-btn').style.display = 'none';
+    document.getElementById('mother-photo-upload-box').style.borderColor = 'var(--border)';
+    document.getElementById('f-mother-photo-input').value = '';
+  }
+}
+
+</script>
+</body>
+</html>
